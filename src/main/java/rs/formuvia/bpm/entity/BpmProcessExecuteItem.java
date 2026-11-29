@@ -60,7 +60,7 @@ public class BpmProcessExecuteItem {
 	@Column(columnDefinition = "text")
 	private String error;
 
-	@Column(columnDefinition = "text")
+	@Column(name = "body_error", columnDefinition = "text")
 	private String bodyError;
 
 }
