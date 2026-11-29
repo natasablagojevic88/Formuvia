@@ -17,6 +17,12 @@ import rs.formuvia.administration.dto.RoleDTO;
 import rs.formuvia.administration.dto.SmtpDTO;
 import rs.formuvia.administration.entity.AppUser;
 import rs.formuvia.bpm.dto.BpmGroupDTO;
+import rs.formuvia.bpm.dto.BpmGroupUserDTO;
+import rs.formuvia.bpm.dto.BpmItemChangeColumnDTO;
+import rs.formuvia.bpm.dto.BpmItemDTO;
+import rs.formuvia.bpm.dto.BpmItemMailReceiveDTO;
+import rs.formuvia.bpm.dto.BpmItemPreviousDTO;
+import rs.formuvia.bpm.dto.BpmModelDTO;
 import rs.formuvia.common.utils.NotificationListen;
 import rs.formuvia.database.service.DatabaseService;
 import rs.formuvia.database.service.impl.DatabaseServiceImpl;
@@ -117,6 +123,26 @@ public class DatabaseListenJob implements Job {
 							break;
 						case listen_bpm_group:
 							StaticData.bpmGroups = this.databaseService.findAll(null, BpmGroupDTO.class);
+							break;
+						case listen_bpm_group_user:
+							StaticData.bpmGroupUsers = this.databaseService.findAll(null, BpmGroupUserDTO.class);
+							break;
+						case listen_bpm_item:
+							StaticData.bpmModelItems = this.databaseService.findAll(null, BpmItemDTO.class);
+							break;
+						case listen_bpm_item_change_column:
+							StaticData.bpmItemsChangeColumns = this.databaseService.findAll(null,
+									BpmItemChangeColumnDTO.class);
+							break;
+						case listen_bpm_item_mail_receive:
+							StaticData.bpmItemMaisReceives = this.databaseService.findAll(null,
+									BpmItemMailReceiveDTO.class);
+							break;
+						case listen_bpm_item_previous:
+							StaticData.bpmPrevious = this.databaseService.findAll(null, BpmItemPreviousDTO.class);
+							break;
+						case listen_bpm_model:
+							StaticData.bpmModels = this.databaseService.findAll(null, BpmModelDTO.class);
 							break;
 
 						}

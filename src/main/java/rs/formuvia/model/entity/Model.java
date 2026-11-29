@@ -27,6 +27,10 @@ import rs.formuvia.model.enums.ModelType;
 				"name" }, name = "model_name_unique") }, indexes = @Index(columnList = "parent", name = "model_parent_index"))
 public class Model {
 
+	public Model(UUID id) {
+		this.id = id;
+	}
+
 	@Id
 	private UUID id;
 

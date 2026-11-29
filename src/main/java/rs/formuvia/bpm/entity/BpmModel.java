@@ -28,6 +28,10 @@ import rs.formuvia.model.entity.Model;
 		"model" }), indexes = @Index(columnList = "model", name = "bpm_model_model_index"))
 public class BpmModel {
 
+	public BpmModel(UUID id) {
+		this.id = id;
+	}
+
 	@Id
 	private UUID id;
 

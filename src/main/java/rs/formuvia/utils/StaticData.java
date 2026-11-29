@@ -22,6 +22,12 @@ import rs.formuvia.administration.dto.RoleDTO;
 import rs.formuvia.administration.dto.SmtpDTO;
 import rs.formuvia.administration.entity.AppUser;
 import rs.formuvia.bpm.dto.BpmGroupDTO;
+import rs.formuvia.bpm.dto.BpmGroupUserDTO;
+import rs.formuvia.bpm.dto.BpmItemChangeColumnDTO;
+import rs.formuvia.bpm.dto.BpmItemDTO;
+import rs.formuvia.bpm.dto.BpmItemMailReceiveDTO;
+import rs.formuvia.bpm.dto.BpmItemPreviousDTO;
+import rs.formuvia.bpm.dto.BpmModelDTO;
 import rs.formuvia.common.dto.ComboboxDTO;
 import rs.formuvia.model.dto.ModelColumnConditionDTO;
 import rs.formuvia.model.dto.ModelColumnDTO;
@@ -72,6 +78,12 @@ public class StaticData {
 	public static volatile List<JobItemDTO> jobItems = new ArrayList<>();
 	public static volatile List<JobItemWebhookDTO> webhooks = new ArrayList<>();
 	public static volatile List<BpmGroupDTO> bpmGroups = new ArrayList<>();
+	public static volatile List<BpmModelDTO> bpmModels = new ArrayList<>();
+	public static volatile List<BpmItemDTO> bpmModelItems = new ArrayList<>();
+	public static volatile List<BpmItemPreviousDTO> bpmPrevious = new ArrayList<>();
+	public static volatile List<BpmItemMailReceiveDTO> bpmItemMaisReceives = new ArrayList<>();
+	public static volatile List<BpmItemChangeColumnDTO> bpmItemsChangeColumns = new ArrayList<>();
+	public static volatile List<BpmGroupUserDTO> bpmGroupUsers = new ArrayList<>();
 
 	public static volatile Map<UUID, List<ComboboxDTO>> modelCodebook = new ConcurrentHashMap<>();
 	public static volatile Set<UUID> modelsToListen = ConcurrentHashMap.newKeySet();

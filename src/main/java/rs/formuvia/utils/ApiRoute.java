@@ -124,4 +124,6 @@ public class ApiRoute {
 	public static final String bpmGroupId = "/bpm-group/{id}";
 	public static final String bpmGroupAllUser = "/bpm-group/all-users";
 
+	public static final String bpmProcessExecute = "/bpm-process-execute/{processModelId}/{dataId}";
+
 }

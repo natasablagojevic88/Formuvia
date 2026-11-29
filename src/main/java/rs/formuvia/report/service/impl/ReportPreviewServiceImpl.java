@@ -117,7 +117,7 @@ public class ReportPreviewServiceImpl implements ReportPreviewService {
 		return parameterQuery;
 	}
 
-	private Object[] getQueryPart(String query) {
+	public static Object[] getQueryPart(String query) {
 		Statement statement;
 		try {
 			statement = CCJSqlParserUtil.parse(query);

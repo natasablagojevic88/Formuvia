@@ -5,6 +5,12 @@ import rs.formuvia.administration.entity.AppUserRole;
 import rs.formuvia.administration.entity.Role;
 import rs.formuvia.administration.entity.Smtp;
 import rs.formuvia.bpm.entity.BpmGroup;
+import rs.formuvia.bpm.entity.BpmGroupUser;
+import rs.formuvia.bpm.entity.BpmItem;
+import rs.formuvia.bpm.entity.BpmItemChangeColumn;
+import rs.formuvia.bpm.entity.BpmItemMailReceive;
+import rs.formuvia.bpm.entity.BpmItemPrevious;
+import rs.formuvia.bpm.entity.BpmModel;
 import rs.formuvia.model.entity.Model;
 import rs.formuvia.model.entity.ModelColumn;
 import rs.formuvia.model.entity.ModelColumnCondition;
@@ -26,7 +32,9 @@ public enum DatabaseListen {
 	listen_model_trigger(ModelTrigger.class), listen_model_jasper(ModelJasper.class),
 	listen_report_group(ReportGroup.class), listen_report(Report.class), listen_report_parameter(ReportParameter.class),
 	listen_job_item(JobItem.class), listen_smtp(Smtp.class), listen_job_item_webhook(JobItemWebhook.class),
-	listen_bpm_group(BpmGroup.class);
+	listen_bpm_group(BpmGroup.class), listen_bpm_model(BpmModel.class), listen_bpm_item(BpmItem.class),
+	listen_bpm_item_previous(BpmItemPrevious.class), listen_bpm_item_mail_receive(BpmItemMailReceive.class),
+	listen_bpm_item_change_column(BpmItemChangeColumn.class), listen_bpm_group_user(BpmGroupUser.class);
 
 	public Class<?> entityClass;
 

@@ -131,7 +131,8 @@ class ResourceBundleTest {
 		Pattern superKey = Pattern.compile("super\\(\"([^\"]+)\"\\)");
 		Pattern getText = Pattern.compile("getText\\(\"([^\"]+)\"\\)");
 		Pattern getTextConstant = Pattern.compile("getText\\((?:(\\w+)\\.)?([A-Z][A-Z0-9_]*)\\)");
-		Pattern constantDeclaration = Pattern.compile("static final String ([A-Z][A-Z0-9_]*)\\s*=\\s*\"([^\"]+)\"");
+		// static or not: a key kept in a private final field of the class is a constant all the same
+		Pattern constantDeclaration = Pattern.compile("final String ([A-Z][A-Z0-9_]*)\\s*=\\s*\"([^\"]+)\"");
 		Map<String, String> sources = new HashMap<>();
 		try (Stream<Path> files = Files.walk(SOURCES)) {
 			for (Path file : files.filter(f -> f.toString().endsWith(".java")).toList())

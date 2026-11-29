@@ -11,6 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 import org.modelmapper.ModelMapper;
+import org.modelmapper.PropertyMap;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.WebApplicationException;
@@ -33,6 +34,7 @@ import rs.formuvia.database.utils.DatabaseParameter;
 import rs.formuvia.database.utils.ExecuteQuery;
 import rs.formuvia.exceptions.CommonException;
 import rs.formuvia.exceptions.UniqueException;
+import rs.formuvia.model.entity.Model;
 import rs.formuvia.model.service.impl.ModelServiceImpl;
 import rs.formuvia.model.utils.UpdateColumnModel;
 import rs.formuvia.utils.StaticData;
@@ -52,6 +54,12 @@ public class UpdateBpmModel implements ExecuteQuery<BpmModelDTO> {
 
 	@Override
 	public BpmModelDTO execute(Connection connection) throws Exception {
+
+		if (StringUtils.notNull(bpmModelDTO.getId())
+				&& ExecuteProcess.processRunning(bpmModelDTO.getId(), null, null, connection))
+			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "processIsRunningCantChange",
+					bpmModelDTO.getName());
+
 		if (StringUtils.hasText(bpmModelDTO.getStartSqlProcedure()))
 			ModelServiceImpl.checkProcedureExists(bpmModelDTO.getStartSqlProcedure());
 
@@ -72,7 +80,12 @@ public class UpdateBpmModel implements ExecuteQuery<BpmModelDTO> {
 
 		BpmModel bpmModel = bpmModelDTO.getId() == null ? new BpmModel()
 				: this.databaseService.findById(bpmModelDTO.getId(), BpmModel.class, connection);
-		this.modelMapper.map(bpmModelDTO, bpmModel);
+
+		customModelMapper().map(bpmModelDTO, bpmModel);
+
+		if (StringUtils.isNull(bpmModelDTO.getId()))
+			bpmModel.setModel(new Model(bpmModelDTO.getModelId()));
+
 		bpmModel = this.databaseService.save(bpmModel, connection);
 
 		List<BpmItem> currentItem = this.databaseService.findAll(
@@ -132,6 +145,19 @@ public class UpdateBpmModel implements ExecuteQuery<BpmModelDTO> {
 
 		CreateBpmModelDTO createBpmModelDTO = new CreateBpmModelDTO(bpmModel.getId());
 		return this.databaseService.executeQuery(createBpmModelDTO, connection);
+	}
+
+	private ModelMapper customModelMapper() {
+		ModelMapper modelMapper = new ModelMapper();
+		modelMapper.addMappings(new PropertyMap<BpmModelDTO, BpmModel>() {
+
+			@Override
+			protected void configure() {
+				skip(destination.getModel());
+
+			}
+		});
+		return modelMapper;
 	}
 
 	private List<BpmItemPreviousDTO> findChildren(List<BpmItemPreviousDTO> items, UUID parentId) {

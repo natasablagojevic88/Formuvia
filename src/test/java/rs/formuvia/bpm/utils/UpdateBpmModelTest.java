@@ -11,6 +11,7 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Disabled;
@@ -19,11 +20,14 @@ import org.junit.jupiter.api.Test;
 import rs.formuvia.bpm.dto.BpmItemDTO;
 import rs.formuvia.bpm.dto.BpmItemMailReceiveDTO;
 import rs.formuvia.bpm.dto.BpmModelDTO;
+import rs.formuvia.bpm.dto.BpmProcessExecuteDTO;
 import rs.formuvia.bpm.entity.BpmItem;
 import rs.formuvia.bpm.entity.BpmItemPrevious;
+import rs.formuvia.bpm.entity.BpmModel;
 import rs.formuvia.bpm.enums.BpmExecuteType;
 import rs.formuvia.exceptions.CommonException;
 import rs.formuvia.exceptions.UniqueException;
+import rs.formuvia.model.entity.Model;
 import rs.formuvia.utils.StaticData;
 
 /**
@@ -118,6 +122,36 @@ class UpdateBpmModelTest {
 		}
 		fail("refused without a message for the user: " + thrown);
 		return null;
+	}
+
+	/** The process as it already stands in the database, so that saving it is an edit. */
+	private static BpmModelDTO stored(BpmModelDTO process, MemoryDatabase database) {
+		process.setId(UUID.randomUUID());
+		BpmModel model = new BpmModel(process.getId());
+		model.setModel(new Model(process.getModelId()));
+		database.save(model, null);
+		return process;
+	}
+
+	/** A run on some record of the table, of this process or of another one. */
+	private static BpmProcessExecuteDTO run(UUID processId, BpmModelDTO ofTable, Boolean active) {
+		return new BpmProcessExecuteDTO(UUID.randomUUID(), processId, ofTable.getModelId(), UUID.randomUUID(), null,
+				null, active);
+	}
+
+	/** Saves the process into a database first filled by before; null when it was saved, else the message key. */
+	private static String saveWith(BpmModelDTO process, Consumer<MemoryDatabase> before) {
+		UpdateBpmModel update = new UpdateBpmModel(process);
+		before.accept(MemoryDatabase.into(update));
+		try {
+			update.execute(null);
+			return null;
+		} catch (CommonException common) {
+			return common.getInMessage();
+		} catch (Exception e) {
+			fail("refused without a message for the user: " + e);
+			return null;
+		}
 	}
 
 	private static BpmItem saved(MemoryDatabase database, String name) {
@@ -281,6 +315,27 @@ class UpdateBpmModelTest {
 		assertEquals("name", exception.getField().getName());
 	}
 
+	@Test
+	void aNewProcessBelongsToTheTableItWasDrawnFor() throws Exception {
+		BpmModelDTO purchase = process(task("Approve"));
+		BpmModel saved = save(purchase).stored(BpmModel.class).getFirst();
+		assertEquals(purchase.getModelId(), saved.getModel() == null ? null : saved.getModel().getId());
+	}
+
+	@Test
+	void aProcessCannotBeChangedWhileItRuns() {
+		BpmModelDTO purchase = process(task("Approve"));
+		assertEquals("processIsRunningCantChange", saveWith(purchase,
+				database -> database.runs.add(run(stored(purchase, database).getId(), purchase, true))));
+	}
+
+	@Test
+	void aProcessCanBeChangedOnceItsRunsHaveEnded() {
+		BpmModelDTO purchase = process(task("Approve"));
+		assertNull(saveWith(purchase,
+				database -> database.runs.add(run(stored(purchase, database).getId(), purchase, false))));
+	}
+
 	/* ---------------------------------------------------------------- known faults */
 
 	@Disabled("Known fault in UpdateBpmModel: atLeastEnter below 1 is saved, so the step would never wait for anyone")
@@ -299,6 +354,45 @@ class UpdateBpmModelTest {
 		approve.setIsRejectEnd(false);
 		under(approve, notification("Rejected"), null);
 		assertThrows(CommonException.class, () -> save(process(approve)));
+	}
+
+	@Disabled("Known fault in UpdateBpmModel: the children are read back from the database before the arrows that "
+			+ "are no longer in the process are deleted, so a step whose next step was taken away cannot become an end")
+	@Test
+	void aStepWhoseNextStepIsTakenAwayCanEndTheProcess() throws Exception {
+		// as it stands in the database: Approve, and on acceptance Tell
+		BpmItem storedApprove = new BpmItem();
+		storedApprove.setId(UUID.randomUUID());
+		storedApprove.setName("Approve");
+		BpmItem storedTell = new BpmItem();
+		storedTell.setId(UUID.randomUUID());
+		storedTell.setName("Tell");
+
+		// edited: Tell is taken out, Approve now ends the process on both decisions
+		BpmItemDTO approve = task("Approve");
+		approve.setId(storedApprove.getId());
+		UpdateBpmModel update = new UpdateBpmModel(process(approve));
+		MemoryDatabase database = MemoryDatabase.into(update);
+		database.save(storedApprove, null);
+		database.save(storedTell, null);
+		database.save(new BpmItemPrevious(null, storedTell, storedApprove, true), null);
+
+		assertDoesNotThrow(() -> update.execute(null));
+	}
+
+	@Test
+	void aTableGetsANewProcessWhileAnotherOfItsProcessesRuns() {
+		BpmModelDTO payment = process(task("Pay"));
+		assertNull(saveWith(payment, database -> database.runs.add(run(UUID.randomUUID(), payment, true))));
+	}
+
+	@Test
+	void aProcessCanBeChangedWhileAnotherProcessOfTheTableRuns() {
+		BpmModelDTO purchase = process(task("Approve"));
+		assertNull(saveWith(purchase, database -> {
+			stored(purchase, database);
+			database.runs.add(run(UUID.randomUUID(), purchase, true));
+		}));
 	}
 
 }

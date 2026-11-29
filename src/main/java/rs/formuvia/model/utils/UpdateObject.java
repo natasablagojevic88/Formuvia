@@ -21,6 +21,7 @@ import org.apache.tika.Tika;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.WebApplicationException;
+import rs.formuvia.bpm.utils.ExecuteProcess;
 import rs.formuvia.common.entity.FileUpload;
 import rs.formuvia.common.service.CommonService;
 import rs.formuvia.common.service.ResourceBundleService;
@@ -102,6 +103,10 @@ public class UpdateObject implements ExecuteQuery<LinkedHashMap<String, Object>>
 		} else {
 			if (checkRole)
 				commonService.checkRole(modelDTO.getUpdateRoleCode());
+
+			if (ExecuteProcess.processRunning(null, (UUID) object.get(SqlQueryWriterServiceImpl.defaultIdColumn),
+					modelDTO.getId(), connection))
+				throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "processIsRunningCantChangeItem", null);
 
 			query = sqlQueryWriterService.updateQuery(columnsToArray(columns), modelDTO.getCode());
 		}

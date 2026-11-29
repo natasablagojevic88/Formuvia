@@ -12,6 +12,12 @@ import rs.formuvia.administration.dto.RoleDTO;
 import rs.formuvia.administration.dto.SmtpDTO;
 import rs.formuvia.administration.entity.AppUser;
 import rs.formuvia.bpm.dto.BpmGroupDTO;
+import rs.formuvia.bpm.dto.BpmGroupUserDTO;
+import rs.formuvia.bpm.dto.BpmItemChangeColumnDTO;
+import rs.formuvia.bpm.dto.BpmItemDTO;
+import rs.formuvia.bpm.dto.BpmItemMailReceiveDTO;
+import rs.formuvia.bpm.dto.BpmItemPreviousDTO;
+import rs.formuvia.bpm.dto.BpmModelDTO;
 import rs.formuvia.database.service.DatabaseService;
 import rs.formuvia.database.service.impl.DatabaseServiceImpl;
 import rs.formuvia.model.dto.ModelColumnConditionDTO;
@@ -55,6 +61,12 @@ public class LoadStaticData implements ExecuteQuery<Void> {
 		StaticData.jobItems = this.databaseService.findAll(null, JobItemDTO.class, connection);
 		StaticData.webhooks = this.databaseService.findAll(null, JobItemWebhookDTO.class, connection);
 		StaticData.bpmGroups = this.databaseService.findAll(null, BpmGroupDTO.class, connection);
+		StaticData.bpmModels = this.databaseService.findAll(null, BpmModelDTO.class, connection);
+		StaticData.bpmModelItems = this.databaseService.findAll(null, BpmItemDTO.class, connection);
+		StaticData.bpmPrevious = this.databaseService.findAll(null, BpmItemPreviousDTO.class, connection);
+		StaticData.bpmItemMaisReceives = this.databaseService.findAll(null, BpmItemMailReceiveDTO.class, connection);
+		StaticData.bpmItemsChangeColumns = this.databaseService.findAll(null, BpmItemChangeColumnDTO.class, connection);
+		StaticData.bpmGroupUsers = this.databaseService.findAll(null, BpmGroupUserDTO.class, connection);
 
 		Set<UUID> columnsWithCodebook = columnWithCodebook();
 		for (UUID modelId : columnsWithCodebook) {

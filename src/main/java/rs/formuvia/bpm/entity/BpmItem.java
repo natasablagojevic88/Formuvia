@@ -28,6 +28,10 @@ import rs.formuvia.bpm.enums.BpmExecuteType;
 		"name" }, name = "bpm_item_unique1"), indexes = @Index(columnList = "bpm_model", name = "bpm_item_index_model"))
 public class BpmItem {
 
+	public BpmItem(UUID id) {
+		this.id = id;
+	}
+
 	@Id
 	private UUID id;
 

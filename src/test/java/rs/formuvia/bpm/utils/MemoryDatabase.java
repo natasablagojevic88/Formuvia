@@ -11,6 +11,7 @@ import java.util.UUID;
 import rs.formuvia.administration.entity.AppUser;
 import rs.formuvia.bpm.dto.BpmGroupUserDTO;
 import rs.formuvia.bpm.dto.BpmItemPreviousDTO;
+import rs.formuvia.bpm.dto.BpmProcessExecuteDTO;
 import rs.formuvia.bpm.entity.BpmGroupUser;
 import rs.formuvia.bpm.entity.BpmItemPrevious;
 import rs.formuvia.database.service.DatabaseService;
@@ -29,6 +30,8 @@ class MemoryDatabase implements DatabaseService {
 	final List<Object> deleted = new ArrayList<>();
 	/** true: another process of the model already has the name. */
 	boolean nameTaken;
+	/** The runs of processes, finished or not, that the checks for a running process look through. */
+	final List<BpmProcessExecuteDTO> runs = new ArrayList<>();
 
 	/** Puts this database in place of the one the class under test made for itself. */
 	static MemoryDatabase into(Object target) {
@@ -37,6 +40,10 @@ class MemoryDatabase implements DatabaseService {
 			Field field = target.getClass().getDeclaredField("databaseService");
 			field.setAccessible(true);
 			field.set(target, database);
+			// the check for a running process (ExecuteProcess.processRunning) reads through its own static one
+			Field running = ExecuteProcess.class.getDeclaredField("databaseService");
+			running.setAccessible(true);
+			running.set(null, database);
 		} catch (ReflectiveOperationException e) {
 			throw new IllegalStateException("the class has no databaseService field any more", e);
 		}
@@ -50,6 +57,12 @@ class MemoryDatabase implements DatabaseService {
 	private static String filter(DatabaseParameter parameter, String field) {
 		return parameter.getFilters().stream().filter(a -> a.getField().equals(field)).map(DatabaseFilter::getField1)
 				.findFirst().orElse(null);
+	}
+
+	/** No filter on the field, or the value equals it. */
+	private static boolean matches(DatabaseParameter parameter, String field, Object value) {
+		String wanted = filter(parameter, field);
+		return wanted == null || wanted.equals(Objects.toString(value, null));
 	}
 
 	private List<BpmItemPrevious> links(DatabaseParameter parameter) {
@@ -85,6 +98,11 @@ class MemoryDatabase implements DatabaseService {
 	public <C> Boolean exists(DatabaseParameter databaseParameter, Class<C> resultClass, Connection connection) {
 		if (resultClass == BpmItemPrevious.class)
 			return !links(databaseParameter).isEmpty();
+		if (resultClass == BpmProcessExecuteDTO.class)
+			return runs.stream().anyMatch(a -> matches(databaseParameter, "active", a.getActive())
+					&& matches(databaseParameter, "modelId", a.getModelId())
+					&& matches(databaseParameter, "modelModelId", a.getModelModelId())
+					&& matches(databaseParameter, "dataId", a.getDataId()));
 		return nameTaken;
 	}
 
@@ -196,7 +214,8 @@ class MemoryDatabase implements DatabaseService {
 
 	@Override
 	public <C> Boolean exists(DatabaseParameter databaseParameter, Class<C> resultClass) {
-		throw new UnsupportedOperationException();
+		// the tests run the classes with no connection, and processRunning then asks without one
+		return exists(databaseParameter, resultClass, null);
 	}
 
 	@Override

@@ -181,6 +181,22 @@ public class CreateDatabaseTable<C> implements ExecuteQuery<DatabaseTable<C>> {
 			return StaticData.webhooks.stream().map(a -> new ComboboxDTO(a.getId(), a.getBearerToken())).toList();
 		case listen_bpm_group:
 			return StaticData.bpmGroups.stream().map(a -> new ComboboxDTO(a.getId(), a.getName())).toList();
+		case listen_bpm_group_user:
+			return StaticData.bpmGroupUsers.stream().map(a -> new ComboboxDTO(a.getId(), a.getAppUserId().toString()))
+					.toList();
+		case listen_bpm_item:
+			return StaticData.bpmModelItems.stream().map(a -> new ComboboxDTO(a.getId(), a.getName())).toList();
+		case listen_bpm_item_change_column:
+			return StaticData.bpmItemsChangeColumns.stream()
+					.map(a -> new ComboboxDTO(a.getId(), a.getBpmItemId().toString())).toList();
+		case listen_bpm_item_mail_receive:
+			return StaticData.bpmItemMaisReceives.stream()
+					.map(a -> new ComboboxDTO(a.getId(), a.getAppUserId().toString())).toList();
+		case listen_bpm_item_previous:
+			return StaticData.bpmPrevious.stream().map(a -> new ComboboxDTO(a.getId(), a.getItemId().toString()))
+					.toList();
+		case listen_bpm_model:
+			return StaticData.bpmModels.stream().map(a -> new ComboboxDTO(a.getId(), a.getName())).toList();
 
 		}
 
