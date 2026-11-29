@@ -1,3 +1,4 @@
+<!DOCTYPE project SYSTEM "build.dtd">
 <project name="Formuvia" default="package" basedir=".">
 
 	<property name="frontpath" location="../FormuviaFront" />
