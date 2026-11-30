@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.inject.Inject;
+import jakarta.validation.Valid;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
@@ -18,6 +19,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import rs.formuvia.bpm.dto.ShowTaskDTO;
 import rs.formuvia.bpm.dto.TaskListDTO;
+import rs.formuvia.bpm.dto.TaskUserResponseDTO;
 import rs.formuvia.bpm.service.BpmProcessExecuteService;
 import rs.formuvia.utils.ApiRoute;
 import rs.formuvia.utils.ErrorDetail;
@@ -88,5 +90,17 @@ public class BpmProcessExecuteController {
 			@Parameter(description = "Identifier of the task, the step of the run", required = true) @PathParam("taskId") UUID taskId) {
 
 		return Response.ok(bpmProcessExecuteService.getShowTask(taskId)).build();
+	}
+
+	@Path(ApiRoute.bpmProcessAnswerTask)
+	@POST
+	@Operation(summary = "Answer task", description = "The user the task belongs to answers it, all in one transaction. ACCEPT or REJECT writes the change columns of the step from data (any other value is left out), closes the task with that decision and the comment, calls the procedure after the decision, if the step has one, with the identifier of the task, and goes on along the branch of that decision; when the branch has no step after it, the process ends. FORWARD gives the task to another active user, who is told about it in the application and by mail; nothing of the record is written and the procedure is not called.", responses = {
+			@ApiResponse(responseCode = "204", description = "Task answered"),
+			@ApiResponse(responseCode = "400", description = "The task does not exist or is no longer active, it is not taken by the current user, FORWARD comes without a user or with one that does not exist or is switched off, a value of the record is not valid, or the procedure after the decision fails", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
+			@ApiResponse(responseCode = "401", description = "No valid session", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))) })
+	public Response getAnswerTask(@Valid TaskUserResponseDTO taskUserResponseDTO,
+			@Parameter(description = "Identifier of the task, the step of the run", required = true) @PathParam("taskId") UUID taskId) {
+		bpmProcessExecuteService.getAnswerTask(taskUserResponseDTO, taskId);
+		return Response.noContent().build();
 	}
 }

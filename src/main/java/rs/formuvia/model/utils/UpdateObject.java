@@ -57,6 +57,7 @@ public class UpdateObject implements ExecuteQuery<LinkedHashMap<String, Object>>
 	private LinkedHashMap<String, Object> object;
 	private final UUID modelId;
 	private final Boolean checkRole;
+	private final Boolean fromProcess;
 
 	private SqlQueryWriterService sqlQueryWriterService = new SqlQueryWriterServiceImpl();
 	private CommonService commonService;
@@ -65,10 +66,11 @@ public class UpdateObject implements ExecuteQuery<LinkedHashMap<String, Object>>
 	private static Tika tika = new Tika();
 
 	public UpdateObject(HttpServletRequest httpServletRequest, LinkedHashMap<String, Object> object, UUID modelId,
-			Boolean checkRole) {
+			Boolean checkRole, Boolean fromProcess) {
 		this.httpServletRequest = httpServletRequest;
 		this.object = object;
 		this.modelId = modelId;
+		this.fromProcess = fromProcess;
 		this.commonService = new CommonServiceImpl(this.httpServletRequest);
 		this.resourceBundleService = new ResourceBundleServiceImpl(this.httpServletRequest);
 		this.checkRole = checkRole;
@@ -104,8 +106,8 @@ public class UpdateObject implements ExecuteQuery<LinkedHashMap<String, Object>>
 			if (checkRole)
 				commonService.checkRole(modelDTO.getUpdateRoleCode());
 
-			if (ExecuteProcess.processRunning(null, (UUID) object.get(SqlQueryWriterServiceImpl.defaultIdColumn),
-					modelDTO.getId(), connection))
+			if ((!fromProcess) && ExecuteProcess.processRunning(null,
+					(UUID) object.get(SqlQueryWriterServiceImpl.defaultIdColumn), modelDTO.getId(), connection))
 				throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "processIsRunningCantChangeItem", null);
 
 			query = sqlQueryWriterService.updateQuery(columnsToArray(columns), modelDTO.getCode());

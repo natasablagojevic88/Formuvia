@@ -61,16 +61,17 @@ public class ExecuteProcess implements ExecuteQuery<Void> {
 	private final HttpServletRequest httpServletRequest;
 	private final UUID processModelId;
 	private final UUID dataId;
-	private final String MESSAGE_DELIMITER = "#";
-	private final String NEW_TASK_TITLE = "newTaskTitle";
-	private final String NEW_TASK_BODY = "newTaskBody";
+	private final static String MESSAGE_DELIMITER = "#";
+	private final static String NEW_TASK_TITLE = "newTaskTitle";
+	private final static String NEW_TASK_BODY = "newTaskBody";
+	private final static String TASK_URL = "task/";
 
-	private Logger logger = LogManager.getLogger(getClass());
+	private static Logger logger = LogManager.getLogger(ExecuteProcess.class);
 
 	private static DatabaseService databaseService = new DatabaseServiceImpl();
 	private CommonService commonService;
-	private SendMailService sendMailService = new SendMailServiceImpl();
-	private ResourceBundleService resourceBundleService = new ResourceBundleServiceImpl();
+	private static SendMailService sendMailService = new SendMailServiceImpl();
+	private static ResourceBundleService resourceBundleService = new ResourceBundleServiceImpl();
 
 	public ExecuteProcess(HttpServletRequest httpServletRequest, UUID processModelId, UUID dataId) {
 		this.httpServletRequest = httpServletRequest;
@@ -131,12 +132,12 @@ public class ExecuteProcess implements ExecuteQuery<Void> {
 			return databaseService.exists(databaseParameter, BpmProcessExecuteDTO.class, connection);
 	}
 
-	private LinkedHashMap<String, Object> getObject(HttpServletRequest httpServletRequest, UUID dataid, UUID modelId,
-			Connection connection) {
+	private static LinkedHashMap<String, Object> getObject(HttpServletRequest httpServletRequest, UUID dataid,
+			UUID modelId, Connection connection) {
 		return databaseService.executeQuery(new ObjectRow(httpServletRequest, dataid, modelId), connection);
 	}
 
-	private void endProcess(UUID procesId, Connection connection, Boolean executeProcedure) {
+	public static void endProcess(UUID procesId, Connection connection, Boolean executeProcedure) {
 		BpmProcessExecute bpmProcessExecute = databaseService.findById(procesId, BpmProcessExecute.class, connection);
 		bpmProcessExecute.setActive(false);
 		bpmProcessExecute.setEndTime(LocalDateTime.now());
@@ -165,24 +166,24 @@ public class ExecuteProcess implements ExecuteQuery<Void> {
 				() -> new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "noBpmModelFound", processModelId));
 	}
 
-	private List<BpmItemPreviousDTO> bpmPrevious(UUID processModelId) {
+	private static List<BpmItemPreviousDTO> bpmPrevious(UUID processModelId) {
 		return StaticData.bpmPrevious.stream().filter(a -> a.getItemBpmModelId().equals(processModelId))
 				.collect(Collectors.toList());
 	}
 
-	private List<BpmItemDTO> bpmItem(UUID processModelId) {
+	private static List<BpmItemDTO> bpmItem(UUID processModelId) {
 		return StaticData.bpmModelItems.stream().filter(a -> a.getBpmModelId().equals(processModelId))
 				.collect(Collectors.toList());
 	}
 
-	private List<BpmItemPreviousDTO> findChilden(BpmItem parent) {
+	public static List<BpmItemPreviousDTO> findChilden(BpmItem parent) {
 		List<BpmItemPreviousDTO> previous = bpmPrevious(parent.getBpmModel().getId());
 		List<BpmItemPreviousDTO> previousForParent = previous.stream()
 				.filter(a -> a.getParentId().equals(parent.getId())).collect(Collectors.toList());
 		return previousForParent;
 	}
 
-	private List<BpmItemPreviousDTO> findParent(BpmItem child) {
+	private static List<BpmItemPreviousDTO> findParent(BpmItem child) {
 		List<BpmItemPreviousDTO> previous = bpmPrevious(child.getBpmModel().getId());
 		List<BpmItemPreviousDTO> previousForParent = previous.stream().filter(a -> a.getItemId().equals(child.getId()))
 				.collect(Collectors.toList());
@@ -198,16 +199,16 @@ public class ExecuteProcess implements ExecuteQuery<Void> {
 				.toList();
 	}
 
-	private boolean alreadyEntered(UUID processExecuteId, UUID bpmItemId, Connection connection) {
+	private static boolean alreadyEntered(UUID processExecuteId, UUID bpmItemId, Connection connection) {
 		DatabaseParameter databaseParameter = DatabaseParameter.singleFilter(
 				DatabaseFilter.valueOf("processExecuteId", processExecuteId.toString()),
 				DatabaseFilter.valueOf("bpmItemId", bpmItemId.toString()));
 		return databaseService.exists(databaseParameter, BpmProcessExecuteItemDTO.class, connection);
 	}
 
-	private void goToNextStep(List<BpmItemDTO> bpmItemDTOs, LinkedHashMap<String, Object> object, Connection connection,
-			BpmProcessExecuteItem parent, BpmProcessExecute bpmProcessExecute, HttpServletRequest httpServletRequest,
-			UUID dataId) {
+	public static void goToNextStep(List<BpmItemDTO> bpmItemDTOs, LinkedHashMap<String, Object> object,
+			Connection connection, BpmProcessExecuteItem parent, BpmProcessExecute bpmProcessExecute,
+			HttpServletRequest httpServletRequest, UUID dataId) {
 
 		List<BpmProcessExecuteItem> itemsExecute = new ArrayList<>();
 		for (BpmItemDTO item : bpmItemDTOs) {
@@ -279,7 +280,7 @@ public class ExecuteProcess implements ExecuteQuery<Void> {
 		}
 	}
 
-	private void executeItem(BpmProcessExecuteItem executeItem, Connection connection,
+	private static void executeItem(BpmProcessExecuteItem executeItem, Connection connection,
 			LinkedHashMap<String, Object> object, HttpServletRequest httpServletRequest, UUID dataid) {
 
 		BpmItem bpmItem = executeItem.getBpmItem();
@@ -328,7 +329,7 @@ public class ExecuteProcess implements ExecuteQuery<Void> {
 						.map(a -> a.getEmail()).collect(Collectors.joining(", "));
 
 				if (StringUtils.hasText(receiveEmail))
-					this.sendMailService.sendMail(bpmItem.getBpmModel().getSmtp(), receiveEmail, title, body);
+					sendMailService.sendMail(bpmItem.getBpmModel().getSmtp(), receiveEmail, title, body);
 				executeItem.setStatus(BpmExecuteStatus.END);
 				executeItem.setEndTime(LocalDateTime.now());
 				executeItem = databaseService.save(executeItem, connection);
@@ -337,22 +338,12 @@ public class ExecuteProcess implements ExecuteQuery<Void> {
 				List<UUID> userIds = bpmItem.getBpmGroup() != null ? findAppUserIdForGroup(bpmItem.getBpmGroup())
 						: List.of(bpmItem.getAppUser().getId());
 				List<AppUser> users = findUsersFromIds(userIds);
-				for (AppUser user : users) {
-					Notification notification = new Notification();
-					notification.setAppUser(user);
-					notification.setBody(resourceBundleService.getText(NEW_TASK_BODY) + ": " + bpmItem.getName());
-					notification.setTitle(resourceBundleService.getText(NEW_TASK_TITLE));
-					notification.setNotificationDate(LocalDateTime.now());
-					notification.setSeen(false);
-					databaseService.save(notification, connection);
-				}
+
 				String receiveUsersEmail = users.stream().filter(a -> StringUtils.hasText(a.getEmail()))
 						.map(a -> a.getEmail()).collect(Collectors.joining(", "));
 
-				if (StringUtils.hasText(receiveUsersEmail))
-					this.sendMailService.sendMail(bpmItem.getBpmModel().getSmtp(), receiveUsersEmail,
-							resourceBundleService.getText(NEW_TASK_TITLE),
-							resourceBundleService.getText(NEW_TASK_BODY) + ": " + bpmItem.getName());
+				sendTaskNotification(users, bpmItem, connection, receiveUsersEmail, executeItem.getId());
+
 				break;
 			}
 			connection.releaseSavepoint(savepoint);
@@ -391,28 +382,48 @@ public class ExecuteProcess implements ExecuteQuery<Void> {
 			}
 	}
 
-	private void executeProcedure(String procedure, UUID parameter, Connection connection) {
+	public static void sendTaskNotification(List<AppUser> users, BpmItem bpmItem, Connection connection,
+			String receiveUsersEmail, UUID taskId) {
+
+		for (AppUser user : users) {
+			Notification notification = new Notification();
+			notification.setAppUser(user);
+			notification.setBody(resourceBundleService.getText(NEW_TASK_BODY) + ": " + bpmItem.getName());
+			notification.setTitle(resourceBundleService.getText(NEW_TASK_TITLE));
+			notification.setNotificationDate(LocalDateTime.now());
+			notification.setSeen(false);
+			notification.setUrl(TASK_URL + taskId);
+			databaseService.save(notification, connection);
+		}
+
+		if (StringUtils.hasText(receiveUsersEmail))
+			sendMailService.sendMail(bpmItem.getBpmModel().getSmtp(), receiveUsersEmail,
+					resourceBundleService.getText(NEW_TASK_TITLE),
+					resourceBundleService.getText(NEW_TASK_BODY) + ": " + bpmItem.getName());
+	}
+
+	public static void executeProcedure(String procedure, UUID parameter, Connection connection) {
 		String query = ExecuteProcedure.queryProcedureQuery(procedure);
 		Map<Integer, Object> parameters = Map.of(1, parameter);
 
 		databaseService.executeUpdateQuery(query, parameters, connection);
 	}
 
-	private List<BpmItemDTO> findItemsFromIds(List<UUID> ids, UUID bpmModelId) {
+	public static List<BpmItemDTO> findItemsFromIds(List<UUID> ids, UUID bpmModelId) {
 		return bpmItem(bpmModelId).stream().filter(a -> ids.contains(a.getId())).collect(Collectors.toList());
 	}
 
-	private List<UUID> findAppUserIdForGroup(BpmGroup bpmGroup) {
+	private static List<UUID> findAppUserIdForGroup(BpmGroup bpmGroup) {
 		return StaticData.bpmGroupUsers.stream().filter(a -> a.getUserGroupId().equals(bpmGroup.getId()))
 				.map(a -> a.getAppUserId()).collect(Collectors.toList());
 	}
 
-	private List<AppUser> findUsersFromIds(List<UUID> userIds) {
+	private static List<AppUser> findUsersFromIds(List<UUID> userIds) {
 		return StaticData.appUsers.stream().filter(a -> a.getActive()).filter(a -> userIds.contains(a.getId()))
 				.collect(Collectors.toList());
 	}
 
-	private String changeObjectData(LinkedHashMap<String, Object> object, String text) {
+	private static String changeObjectData(LinkedHashMap<String, Object> object, String text) {
 
 		Iterator<String> iterator = object.keySet().iterator();
 		while (iterator.hasNext()) {
@@ -428,7 +439,8 @@ public class ExecuteProcess implements ExecuteQuery<Void> {
 	}
 
 	@SuppressWarnings("unchecked")
-	private Boolean checkItemCondition(String query, LinkedHashMap<String, Object> objects, Connection connection) {
+	private static Boolean checkItemCondition(String query, LinkedHashMap<String, Object> objects,
+			Connection connection) {
 		Object[] queryPart = ReportPreviewServiceImpl.getQueryPart(query);
 		String queryForBase = queryPart[0].toString();
 		List<String> parameterList = (List<String>) queryPart[1];

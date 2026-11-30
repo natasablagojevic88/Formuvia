@@ -129,7 +129,8 @@ public class ModelTemplateUpload implements ExecuteQuery<Void> {
 					object.put(modelColumnDTO.getCode(), value);
 				}
 
-				UpdateObject updateObject = new UpdateObject(httpServletRequest, object, modelId, this.checkRole);
+				UpdateObject updateObject = new UpdateObject(httpServletRequest, object, modelId, this.checkRole,
+						false);
 				databaseService.executeQuery(updateObject, connection);
 
 			} catch (Exception e) {

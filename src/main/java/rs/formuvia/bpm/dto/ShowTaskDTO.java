@@ -13,4 +13,6 @@ public class ShowTaskDTO {
 	private ObjectFormDTO form;
 
 	private Boolean isAssigned;
+
+	private String taskGroup;
 }

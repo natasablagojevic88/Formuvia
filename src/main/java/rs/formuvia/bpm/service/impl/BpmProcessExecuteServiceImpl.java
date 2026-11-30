@@ -13,9 +13,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.core.Context;
 import rs.formuvia.bpm.dto.ShowTaskDTO;
 import rs.formuvia.bpm.dto.TaskListDTO;
+import rs.formuvia.bpm.dto.TaskUserResponseDTO;
 import rs.formuvia.bpm.entity.BpmProcessExecuteItem;
 import rs.formuvia.bpm.enums.BpmExecuteStatus;
 import rs.formuvia.bpm.service.BpmProcessExecuteService;
+import rs.formuvia.bpm.utils.BpmAnswerTask;
 import rs.formuvia.bpm.utils.ExecuteProcess;
 import rs.formuvia.common.service.CommonService;
 import rs.formuvia.common.service.ResourceBundleService;
@@ -120,6 +122,8 @@ public class BpmProcessExecuteServiceImpl implements BpmProcessExecuteService {
 		ShowTaskDTO showTaskDTO = new ShowTaskDTO();
 		showTaskDTO.setIsAssigned(bpmProcessExecuteItem.getTaskUser() != null);
 		showTaskDTO.setTaskName(this.resourceBundleService.getText(bpmProcessExecuteItem.getBpmItem().getName()));
+		showTaskDTO.setTaskGroup(
+				bpmProcessExecuteItem.getTaskGroup() == null ? null : bpmProcessExecuteItem.getTaskGroup().getName());
 
 		if (bpmProcessExecuteItem.getTaskUser() != null) {
 			if (!commonService.getUser().getId().equals(bpmProcessExecuteItem.getTaskUser().getId()))
@@ -139,9 +143,7 @@ public class BpmProcessExecuteServiceImpl implements BpmProcessExecuteService {
 				bpmProcessExecuteItem.getProcessExecute().getDataId(), null, false);
 		showTaskDTO.setForm(this.databaseService.executeQuery(createForm));
 
-		List<String> columnToChange = StaticData.bpmItemsChangeColumns.stream()
-				.filter(a -> a.getBpmItemId().equals(bpmProcessExecuteItem.getBpmItem().getId()))
-				.map(a -> a.getModelColumnCode()).collect(Collectors.toList());
+		List<String> columnToChange = findColumnToChange(bpmProcessExecuteItem.getBpmItem().getId());
 		for (ModelColumnPreviewDTO field : showTaskDTO.getForm().getFields()) {
 			field.setEditable(false);
 
@@ -150,6 +152,17 @@ public class BpmProcessExecuteServiceImpl implements BpmProcessExecuteService {
 		}
 
 		return showTaskDTO;
+	}
+
+	public static List<String> findColumnToChange(UUID bpmItemId) {
+		return StaticData.bpmItemsChangeColumns.stream().filter(a -> a.getBpmItemId().equals(bpmItemId))
+				.map(a -> a.getModelColumnCode()).collect(Collectors.toList());
+	}
+
+	@Override
+	public void getAnswerTask(TaskUserResponseDTO taskUserResponseDTO, UUID taskId) {
+		BpmAnswerTask bpmAnswerTask = new BpmAnswerTask(httpServletRequest, taskUserResponseDTO, taskId);
+		this.databaseService.executeQuery(bpmAnswerTask);
 	}
 
 }

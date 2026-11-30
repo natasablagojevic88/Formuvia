@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import rs.formuvia.bpm.dto.ShowTaskDTO;
 import rs.formuvia.bpm.dto.TaskListDTO;
+import rs.formuvia.bpm.dto.TaskUserResponseDTO;
 
 public interface BpmProcessExecuteService {
 
@@ -17,5 +18,7 @@ public interface BpmProcessExecuteService {
 	void returnTask(UUID taskId);
 
 	ShowTaskDTO getShowTask(UUID taskId);
+
+	void getAnswerTask(TaskUserResponseDTO taskUserResponseDTO, UUID taskId);
 
 }

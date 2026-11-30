@@ -74,7 +74,7 @@ public class ModelPreviewServiceImpl implements ModelPreviewService {
 
 	@Override
 	public LinkedHashMap<String, Object> getUpdate(UUID modelId, LinkedHashMap<String, Object> object) {
-		UpdateObject updateObject = new UpdateObject(this.httpServletRequest, object, modelId, true);
+		UpdateObject updateObject = new UpdateObject(this.httpServletRequest, object, modelId, true, false);
 		return this.databaseService.executeQuery(updateObject);
 	}
 
