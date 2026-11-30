@@ -311,6 +311,9 @@ public class UpdateBpmModel implements ExecuteQuery<BpmModelDTO> {
 			if (StringUtils.isNull(item.getAppUserId()) && StringUtils.isNull(item.getBpmGroupId()))
 				throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "noUserField", item.getName());
 
+			if (StringUtils.hasText(item.getProcedure()))
+				ModelServiceImpl.checkProcedureExists(item.getProcedure());
+
 			break;
 
 		}

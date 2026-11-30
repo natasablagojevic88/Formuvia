@@ -124,6 +124,11 @@ public class CreateModelTable implements ExecuteQuery<DatabaseTable<LinkedHashMa
 				.sorted(Comparator.comparing(ModelPreviewJasperDTO::getName)).collect(Collectors.toList());
 		databaseTable.setJaspers(jaspers);
 
+		List<ComboboxDTO> processes = StaticData.bpmModels.stream().filter(a -> a.getModelId().equals(this.modelId))
+				.map(a -> new ComboboxDTO(a.getId(), this.resourceBundleService.getText(a.getName())))
+				.collect(Collectors.toList());
+		databaseTable.setProcesses(processes);
+
 		return databaseTable;
 	}
 

@@ -25,4 +25,6 @@ public class BpmItemChangeColumnDTO {
 
 	private UUID modelColumnId;
 
+	private String modelColumnCode;
+
 }

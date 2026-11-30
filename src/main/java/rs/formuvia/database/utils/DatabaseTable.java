@@ -56,4 +56,6 @@ public class DatabaseTable<C> {
 
 	private List<ModelPreviewJasperDTO> jaspers = new ArrayList<>();
 
+	private List<ComboboxDTO> processes = new ArrayList<>();
+
 }

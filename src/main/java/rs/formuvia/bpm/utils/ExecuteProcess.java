@@ -199,14 +199,10 @@ public class ExecuteProcess implements ExecuteQuery<Void> {
 	}
 
 	private boolean alreadyEntered(UUID processExecuteId, UUID bpmItemId, Connection connection) {
-		List<BpmProcessExecuteItemDTO> rows = databaseService.findAll(
-				DatabaseParameter.valueOf(DatabaseFilter.valueOf("processExecuteId", processExecuteId.toString())),
-				BpmProcessExecuteItemDTO.class, connection);
-
-		LocalDateTime roundStart = rows.stream().filter(a -> a.getStatus().equals(BpmExecuteStatus.RETURN))
-				.map(BpmProcessExecuteItemDTO::getEndTime).max(LocalDateTime::compareTo).orElse(LocalDateTime.MIN);
-
-		return rows.stream().anyMatch(a -> a.getBpmItemId().equals(bpmItemId) && a.getEnterTime().isAfter(roundStart));
+		DatabaseParameter databaseParameter = DatabaseParameter.singleFilter(
+				DatabaseFilter.valueOf("processExecuteId", processExecuteId.toString()),
+				DatabaseFilter.valueOf("bpmItemId", bpmItemId.toString()));
+		return databaseService.exists(databaseParameter, BpmProcessExecuteItemDTO.class, connection);
 	}
 
 	private void goToNextStep(List<BpmItemDTO> bpmItemDTOs, LinkedHashMap<String, Object> object, Connection connection,
