@@ -130,5 +130,6 @@ public class ApiRoute {
 	public static final String bpmProcessShowTask = "/bpm-process-execute/show-task/{taskId}";
 	public static final String bpmProcessListTask = "/bpm-process-execute/list-task";
 	public static final String bpmProcessAnswerTask = "/bpm-process-execute/answer/{taskId}";
+	public static final String bpmProcessAllUsers = "/bpm-process-execute/all-users";
 
 }

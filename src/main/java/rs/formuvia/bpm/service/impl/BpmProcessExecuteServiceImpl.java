@@ -1,6 +1,7 @@
 package rs.formuvia.bpm.service.impl;
 
 import java.net.HttpURLConnection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -19,6 +20,7 @@ import rs.formuvia.bpm.enums.BpmExecuteStatus;
 import rs.formuvia.bpm.service.BpmProcessExecuteService;
 import rs.formuvia.bpm.utils.BpmAnswerTask;
 import rs.formuvia.bpm.utils.ExecuteProcess;
+import rs.formuvia.common.dto.ComboboxDTO;
 import rs.formuvia.common.service.CommonService;
 import rs.formuvia.common.service.ResourceBundleService;
 import rs.formuvia.database.service.DatabaseService;
@@ -163,6 +165,14 @@ public class BpmProcessExecuteServiceImpl implements BpmProcessExecuteService {
 	public void getAnswerTask(TaskUserResponseDTO taskUserResponseDTO, UUID taskId) {
 		BpmAnswerTask bpmAnswerTask = new BpmAnswerTask(httpServletRequest, taskUserResponseDTO, taskId);
 		this.databaseService.executeQuery(bpmAnswerTask);
+	}
+
+	@Override
+	public List<ComboboxDTO> getAllUsers() {
+		List<ComboboxDTO> list = StaticData.appUsers.stream().filter(a -> a.getActive())
+				.map(a -> new ComboboxDTO(a.getId(), a.getUsername() + " - " + a.getUsername() + " " + a.getSurname()))
+				.toList();
+		return list.stream().sorted(Comparator.comparing(ComboboxDTO::getOption)).toList();
 	}
 
 }

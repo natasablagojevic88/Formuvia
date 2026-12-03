@@ -6,6 +6,7 @@ import java.util.UUID;
 import rs.formuvia.bpm.dto.ShowTaskDTO;
 import rs.formuvia.bpm.dto.TaskListDTO;
 import rs.formuvia.bpm.dto.TaskUserResponseDTO;
+import rs.formuvia.common.dto.ComboboxDTO;
 
 public interface BpmProcessExecuteService {
 
@@ -20,5 +21,7 @@ public interface BpmProcessExecuteService {
 	ShowTaskDTO getShowTask(UUID taskId);
 
 	void getAnswerTask(TaskUserResponseDTO taskUserResponseDTO, UUID taskId);
+
+	List<ComboboxDTO> getAllUsers();
 
 }

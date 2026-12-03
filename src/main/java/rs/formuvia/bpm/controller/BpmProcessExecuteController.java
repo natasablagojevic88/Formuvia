@@ -21,6 +21,7 @@ import rs.formuvia.bpm.dto.ShowTaskDTO;
 import rs.formuvia.bpm.dto.TaskListDTO;
 import rs.formuvia.bpm.dto.TaskUserResponseDTO;
 import rs.formuvia.bpm.service.BpmProcessExecuteService;
+import rs.formuvia.common.dto.ComboboxDTO;
 import rs.formuvia.utils.ApiRoute;
 import rs.formuvia.utils.ErrorDetail;
 
@@ -102,5 +103,15 @@ public class BpmProcessExecuteController {
 			@Parameter(description = "Identifier of the task, the step of the run", required = true) @PathParam("taskId") UUID taskId) {
 		bpmProcessExecuteService.getAnswerTask(taskUserResponseDTO, taskId);
 		return Response.noContent().build();
+	}
+
+	@Path(ApiRoute.bpmProcessAllUsers)
+	@GET
+	@Operation(summary = "Users to forward a task to", description = "Every active user other than the current one, sorted by name, to choose whom to forward a task to: value is the identifier of the user, option the name to show.", responses = {
+			@ApiResponse(responseCode = "200", description = "The users", content = @Content(mediaType = MediaType.APPLICATION_JSON, array = @ArraySchema(schema = @Schema(implementation = ComboboxDTO.class)))),
+			@ApiResponse(responseCode = "401", description = "No valid session", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))) })
+	public Response getAllUsers() {
+
+		return Response.ok(bpmProcessExecuteService.getAllUsers()).build();
 	}
 }
