@@ -31,9 +31,11 @@ import rs.formuvia.model.entity.Model;
 import rs.formuvia.utils.StaticData;
 
 /**
- * The rules a process has to meet before it is saved (UpdateBpmModel), checked against a database kept in memory.
- * The front checks the same rules while the process is drawn (bpm.ts validate); the server must refuse what slips
- * past it. A procedure step that names a procedure is left out: whether the procedure exists is asked of the database.
+ * The rules a process has to meet before it is saved (UpdateBpmModel), checked
+ * against a database kept in memory. The front checks the same rules while the
+ * process is drawn (bpm.ts validate); the server must refuse what slips past
+ * it. A procedure step that names a procedure is left out: whether the
+ * procedure exists is asked of the database.
  */
 class UpdateBpmModelTest {
 
@@ -62,7 +64,10 @@ class UpdateBpmModelTest {
 		return item;
 	}
 
-	/** A task one user decides, ending the process on both decisions unless told otherwise. */
+	/**
+	 * A task one user decides, ending the process on both decisions unless told
+	 * otherwise.
+	 */
 	private static BpmItemDTO task(String name) {
 		BpmItemDTO item = step(BpmExecuteType.TASK, name);
 		item.setAppUserId(USER);
@@ -109,7 +114,10 @@ class UpdateBpmModelTest {
 		return database;
 	}
 
-	/** The key of the message the user gets; the exception mapper looks through the causes the same way. */
+	/**
+	 * The key of the message the user gets; the exception mapper looks through the
+	 * causes the same way.
+	 */
 	private static String refusal(BpmModelDTO process) {
 		UpdateBpmModel update = new UpdateBpmModel(process);
 		MemoryDatabase.into(update);
@@ -124,7 +132,10 @@ class UpdateBpmModelTest {
 		return null;
 	}
 
-	/** The process as it already stands in the database, so that saving it is an edit. */
+	/**
+	 * The process as it already stands in the database, so that saving it is an
+	 * edit.
+	 */
 	private static BpmModelDTO stored(BpmModelDTO process, MemoryDatabase database) {
 		process.setId(UUID.randomUUID());
 		BpmModel model = new BpmModel(process.getId());
@@ -135,11 +146,14 @@ class UpdateBpmModelTest {
 
 	/** A run on some record of the table, of this process or of another one. */
 	private static BpmProcessExecuteDTO run(UUID processId, BpmModelDTO ofTable, Boolean active) {
-		return new BpmProcessExecuteDTO(UUID.randomUUID(), processId, ofTable.getModelId(), UUID.randomUUID(), null,
-				null, active);
+		return new BpmProcessExecuteDTO(UUID.randomUUID(), processId, ofTable.getName(), ofTable.getModelId(),
+				UUID.randomUUID(), null, null, active);
 	}
 
-	/** Saves the process into a database first filled by before; null when it was saved, else the message key. */
+	/**
+	 * Saves the process into a database first filled by before; null when it was
+	 * saved, else the message key.
+	 */
 	private static String saveWith(BpmModelDTO process, Consumer<MemoryDatabase> before) {
 		UpdateBpmModel update = new UpdateBpmModel(process);
 		before.accept(MemoryDatabase.into(update));
@@ -336,7 +350,9 @@ class UpdateBpmModelTest {
 				database -> database.runs.add(run(stored(purchase, database).getId(), purchase, false))));
 	}
 
-	/* ---------------------------------------------------------------- known faults */
+	/*
+	 * ---------------------------------------------------------------- known faults
+	 */
 
 	@Disabled("Known fault in UpdateBpmModel: atLeastEnter below 1 is saved, so the step would never wait for anyone")
 	@Test

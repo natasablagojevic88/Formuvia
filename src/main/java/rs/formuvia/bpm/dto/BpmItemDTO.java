@@ -36,7 +36,13 @@ public class BpmItemDTO {
 
 	private UUID bpmGroupId;
 
+	private String bpmGroupName;
+
 	private UUID appUserId;
+
+	private String appUserName;
+
+	private String appUserSurname;
 
 	private String procedure;
 

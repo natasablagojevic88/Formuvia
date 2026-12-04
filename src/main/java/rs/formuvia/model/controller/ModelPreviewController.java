@@ -21,9 +21,11 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import rs.formuvia.bpm.dto.BpmProcessExecuteDTO;
 import rs.formuvia.common.dto.HistoryDTO;
 import rs.formuvia.database.utils.DatabaseParameter;
 import rs.formuvia.database.utils.DatabaseTable;
+import rs.formuvia.model.dto.BpmProcessPreviewDTO;
 import rs.formuvia.model.dto.ObjectFormDTO;
 import rs.formuvia.model.service.ModelPreviewService;
 import rs.formuvia.utils.ApiRoute;
@@ -363,5 +365,32 @@ public class ModelPreviewController {
 			@Parameter(description = "Identifier of the codebook the record belongs to", required = true) @PathParam("modelId") UUID modelId,
 			@Parameter(description = "Identifier of the record of the codebook", required = true) @PathParam("id") UUID id) {
 		return Response.ok(modelPreviewService.getFormForTable(currentModelId, modelId, id)).build();
+	}
+
+	@GET
+	@Produces(MediaType.APPLICATION_JSON)
+	@Path(ApiRoute.modelProcessList)
+	@Operation(operationId = "getModelProcessList", summary = "List the process runs of a record", description = "Every process that has been started on one record of a model table, running or finished: the process with its name translated to the language of the request, when it was started, when it ended and whether it is still running. The steps a run went through are read one run at a time. Requires a valid session and the view role of the model.", responses = {
+			@ApiResponse(responseCode = "200", description = "The runs of the record; an empty list when no process has been started on it", content = @Content(mediaType = MediaType.APPLICATION_JSON, array = @ArraySchema(schema = @Schema(implementation = BpmProcessExecuteDTO.class)))),
+			@ApiResponse(responseCode = "400", description = "Unknown model", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
+			@ApiResponse(responseCode = "401", description = "No valid session", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
+			@ApiResponse(responseCode = "403", description = "Current user does not have the view role of this model", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))) })
+	public Response getModelProcessList(
+			@Parameter(description = "Identifier of the model whose record is read", required = true) @PathParam("modelId") UUID modelId,
+			@Parameter(description = "Identifier of the record whose process runs are read", required = true) @PathParam("id") UUID id) {
+		return Response.ok(modelPreviewService.getModelProcessList(modelId, id)).build();
+	}
+
+	@GET
+	@Produces(MediaType.APPLICATION_JSON)
+	@Path(ApiRoute.modelProcessPreview)
+	@Operation(operationId = "getModelProcessPreview", summary = "Show the steps of a process run", description = "One run of a process laid over the whole process as it was designed, as a tree in the shape of the process: items are the steps the process starts with, children of a step are the steps that follow it, and previousAccepted tells whether a step follows the acceptance or the rejection of the task above it. Every step carries its design in item, with its name, kind, the user and group it is given to and whether the process ends after it. A step the run entered also carries its status (still active, skipped because its entry condition was not met, accepted, rejected, forwarded, failed or ended), when it was entered and left, the user or group of a task, the comment given with the decision and the error of a step that failed; a step the run has not reached has no status. A task that was forwarded has the task it was forwarded to as its child, with the same item, and the steps after the task come under the last of them. A step where several branches meet comes under every step that leads to it. Requires a valid session and the view role of the table the process belongs to.", responses = {
+			@ApiResponse(responseCode = "200", description = "The run with its steps", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = BpmProcessPreviewDTO.class))),
+			@ApiResponse(responseCode = "400", description = "The run does not exist", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
+			@ApiResponse(responseCode = "401", description = "No valid session", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
+			@ApiResponse(responseCode = "403", description = "Current user does not have the view role of the table the process belongs to", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))) })
+	public Response getModelProcessPreview(
+			@Parameter(description = "Identifier of the process run", required = true) @PathParam("processId") UUID processId) {
+		return Response.ok(modelPreviewService.getModelProcessPreview(processId)).build();
 	}
 }

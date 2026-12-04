@@ -25,11 +25,19 @@ public class BpmProcessExecuteItemDTO {
 
 	private UUID bpmItemId;
 
+	private String bpmItemName;
+
 	private LocalDateTime enterTime;
 
 	private UUID taskUserId;
 
+	private String taskUserName;
+
+	private String taskUserSurname;
+
 	private UUID taskGroupId;
+
+	private String taskGroupName;
 
 	private UUID parentId;
 

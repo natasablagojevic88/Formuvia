@@ -81,7 +81,7 @@ public class BpmAnswerTask implements ExecuteQuery<Void> {
 		bpmProcessExecuteItem.setComment(taskUserResponseDTO.getComment());
 		bpmProcessExecuteItem.setEndTime(LocalDateTime.now());
 
-		List<BpmItemPreviousDTO> children = ExecuteProcess.findChilden(bpmProcessExecuteItem.getBpmItem());
+		List<BpmItemPreviousDTO> children = ExecuteProcess.findChilden(bpmProcessExecuteItem.getBpmItem().getId());
 
 		switch (taskUserResponseDTO.getStatus()) {
 		case ACCEPT:

@@ -9,6 +9,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import rs.formuvia.bpm.entity.BpmProcessExecute;
 import rs.formuvia.database.annotations.EntityClass;
+import rs.formuvia.database.annotations.InitSort;
+import rs.formuvia.database.enums.Direction;
 import rs.formuvia.utils.RoleList;
 
 @Setter
@@ -22,10 +24,13 @@ public class BpmProcessExecuteDTO {
 
 	private UUID modelId;
 
+	private String modelName;
+
 	private UUID modelModelId;
 
 	private UUID dataId;
 
+	@InitSort(direction = Direction.DESC)
 	private LocalDateTime executeTime;
 
 	private LocalDateTime endTime;

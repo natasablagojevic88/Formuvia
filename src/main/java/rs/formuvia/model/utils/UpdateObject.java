@@ -22,6 +22,7 @@ import org.apache.tika.Tika;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.WebApplicationException;
 import rs.formuvia.bpm.utils.ExecuteProcess;
+import rs.formuvia.common.dto.FileUploadDTO;
 import rs.formuvia.common.entity.FileUpload;
 import rs.formuvia.common.service.CommonService;
 import rs.formuvia.common.service.ResourceBundleService;
@@ -317,7 +318,8 @@ public class UpdateObject implements ExecuteQuery<LinkedHashMap<String, Object>>
 		case UUID:
 			return UUID.fromString(value.toString());
 		case FILE: {
-			Map<String, Object> fileObject = (Map<String, Object>) value;
+			Map<String, Object> fileObject = value instanceof FileUploadDTO file ? fileAsMap(file)
+					: (Map<String, Object>) value;
 			UUID rowId = StringUtils.isNull(object.get(SqlQueryWriterServiceImpl.defaultIdColumn)) ? null
 					: UUID.fromString(object.get(SqlQueryWriterServiceImpl.defaultIdColumn).toString());
 			return createFile(fileObject, rowId, connection, modelDTO, modelColumnDTO.getCode(), commonService);
@@ -325,6 +327,14 @@ public class UpdateObject implements ExecuteQuery<LinkedHashMap<String, Object>>
 		}
 
 		return null;
+	}
+
+	private static Map<String, Object> fileAsMap(FileUploadDTO file) {
+		Map<String, Object> map = new HashMap<>();
+		map.put("id", file.getId());
+		map.put("fileUploadFile", file.getFileUploadFile());
+		map.put("fileName", file.getFileName());
+		return map;
 	}
 
 	private static UUID createFile(Map<String, Object> fileObject, UUID rowId, Connection connection, ModelDTO modelDTO,

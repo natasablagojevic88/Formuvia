@@ -12,16 +12,21 @@ import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.Response;
+import rs.formuvia.bpm.dto.BpmProcessExecuteDTO;
 import rs.formuvia.common.dto.HistoryDTO;
 import rs.formuvia.common.service.CommonService;
+import rs.formuvia.common.service.ResourceBundleService;
 import rs.formuvia.database.service.DatabaseService;
+import rs.formuvia.database.utils.DatabaseFilter;
 import rs.formuvia.database.utils.DatabaseParameter;
 import rs.formuvia.database.utils.DatabaseTable;
 import rs.formuvia.exceptions.CommonException;
+import rs.formuvia.model.dto.BpmProcessPreviewDTO;
 import rs.formuvia.model.dto.ModelDTO;
 import rs.formuvia.model.dto.ModelFileVersionDTO;
 import rs.formuvia.model.dto.ObjectFormDTO;
 import rs.formuvia.model.service.ModelPreviewService;
+import rs.formuvia.model.utils.CreateBpmProcessPreview;
 import rs.formuvia.model.utils.CreateColumnChange;
 import rs.formuvia.model.utils.CreateForm;
 import rs.formuvia.model.utils.CreateModelHistory;
@@ -52,6 +57,9 @@ public class ModelPreviewServiceImpl implements ModelPreviewService {
 
 	@Inject
 	private CommonService commonService;
+
+	@Inject
+	private ResourceBundleService resourceBundleService;
 
 	public static ModelDTO findModel(UUID modelId) {
 		return StaticData.models.stream().filter(a -> a.getId().equals(modelId)).findFirst()
@@ -177,6 +185,27 @@ public class ModelPreviewServiceImpl implements ModelPreviewService {
 
 		CreateForm createForm = new CreateForm(httpServletRequest, modelId, id, null, false);
 		return this.databaseService.executeQuery(createForm);
+	}
+
+	@Override
+	public List<BpmProcessExecuteDTO> getModelProcessList(UUID modelId, UUID id) {
+		ModelDTO modelDTO = findModel(modelId);
+		this.commonService.checkRole(modelDTO.getPreviewRoleCode());
+		DatabaseParameter databaseParameter = DatabaseParameter
+				.valueOf(new DatabaseFilter[] { DatabaseFilter.valueOf("modelModelId", modelId.toString()),
+						DatabaseFilter.valueOf("dataId", id.toString()) });
+		List<BpmProcessExecuteDTO> list = this.databaseService.findAll(databaseParameter, BpmProcessExecuteDTO.class)
+				.stream().map(a -> {
+					a.setModelName(resourceBundleService.getText(a.getModelName()));
+					return a;
+				}).toList();
+		return list;
+	}
+
+	@Override
+	public BpmProcessPreviewDTO getModelProcessPreview(UUID processId) {
+		CreateBpmProcessPreview createBpmProcessPreview = new CreateBpmProcessPreview(httpServletRequest, processId);
+		return this.databaseService.executeQuery(createBpmProcessPreview);
 	}
 
 }

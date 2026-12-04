@@ -160,7 +160,7 @@ public class UpdateBpmModel implements ExecuteQuery<BpmModelDTO> {
 		return modelMapper;
 	}
 
-	private List<BpmItemPreviousDTO> findChildren(List<BpmItemPreviousDTO> items, UUID parentId) {
+	private static List<BpmItemPreviousDTO> findChildren(List<BpmItemPreviousDTO> items, UUID parentId) {
 		return items.stream().filter(a -> a.getParentId().equals(parentId)).toList();
 	}
 

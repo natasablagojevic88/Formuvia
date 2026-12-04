@@ -6,9 +6,11 @@ import java.util.List;
 import java.util.UUID;
 
 import jakarta.ws.rs.core.Response;
+import rs.formuvia.bpm.dto.BpmProcessExecuteDTO;
 import rs.formuvia.common.dto.HistoryDTO;
 import rs.formuvia.database.utils.DatabaseParameter;
 import rs.formuvia.database.utils.DatabaseTable;
+import rs.formuvia.model.dto.BpmProcessPreviewDTO;
 import rs.formuvia.model.dto.ModelFileVersionDTO;
 import rs.formuvia.model.dto.ObjectFormDTO;
 
@@ -48,5 +50,9 @@ public interface ModelPreviewService {
 	Response getPrintModelJasper(UUID modelJasperId, UUID id);
 
 	ObjectFormDTO getFormForTable(UUID currentModelId, UUID modelId, UUID id);
+
+	List<BpmProcessExecuteDTO> getModelProcessList(UUID modelId, UUID id);
+
+	BpmProcessPreviewDTO getModelProcessPreview(UUID processId);
 
 }

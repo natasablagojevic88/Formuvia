@@ -176,11 +176,9 @@ public class ExecuteProcess implements ExecuteQuery<Void> {
 				.collect(Collectors.toList());
 	}
 
-	public static List<BpmItemPreviousDTO> findChilden(BpmItem parent) {
-		List<BpmItemPreviousDTO> previous = bpmPrevious(parent.getBpmModel().getId());
-		List<BpmItemPreviousDTO> previousForParent = previous.stream()
-				.filter(a -> a.getParentId().equals(parent.getId())).collect(Collectors.toList());
-		return previousForParent;
+	public static List<BpmItemPreviousDTO> findChilden(UUID parentId) {
+		return StaticData.bpmPrevious.stream().filter(a -> a.getParentId().equals(parentId))
+				.collect(Collectors.toList());
 	}
 
 	private static List<BpmItemPreviousDTO> findParent(BpmItem child) {
@@ -374,7 +372,7 @@ public class ExecuteProcess implements ExecuteQuery<Void> {
 			else {
 				LinkedHashMap<String, Object> newObject = getObject(httpServletRequest, dataid,
 						bpmItem.getBpmModel().getModel().getId(), connection);
-				List<BpmItemPreviousDTO> children = findChilden(bpmItem);
+				List<BpmItemPreviousDTO> children = findChilden(bpmItem.getId());
 				List<BpmItemDTO> childrenItems = findItemsFromIds(children.stream().map(a -> a.getItemId()).toList(),
 						bpmItem.getBpmModel().getId());
 				goToNextStep(childrenItems, newObject, connection, executeItem, executeItem.getProcessExecute(),
