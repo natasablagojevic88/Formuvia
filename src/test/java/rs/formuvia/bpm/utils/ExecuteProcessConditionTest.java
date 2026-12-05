@@ -27,7 +27,8 @@ import rs.formuvia.utils.StaticData;
 /**
  * What a running process does with the record it runs on (ExecuteProcess): the entry condition of a step
  * (checkItemCondition) gets the columns of the record as ":code" parameters, and the title and text of a notification
- * (changeObjectData) get them as "#code#", a link to a codebook as the description of the chosen row. The user guide
+ * (changeObjectData) get them as "#code#", a link to a codebook as the description of the chosen row; in the body,
+ * which is HTML, a value is escaped so that it shows as written. The user guide
  * (developers/processes-sql) describes both; the database is MemoryDatabase, which returns the rows the test sets,
  * and the columns and codebooks are put into StaticData for the test and given back after it.
  */
@@ -113,9 +114,20 @@ class ExecuteProcessConditionTest {
 				new Class<?>[] { String.class, LinkedHashMap.class, java.sql.Connection.class }, sql, record, null);
 	}
 
+	/** The title of a notification: plain text, the values go in as they are. */
 	private static String text(String text, LinkedHashMap<String, Object> record) {
-		return (String) call("changeObjectData", new Class<?>[] { LinkedHashMap.class, String.class, UUID.class },
-				record, text, ITEMS);
+		return fill(text, record, false);
+	}
+
+	/** The body of a notification: HTML, the values of the record go in escaped. */
+	private static String body(String text, LinkedHashMap<String, Object> record) {
+		return fill(text, record, true);
+	}
+
+	private static String fill(String text, LinkedHashMap<String, Object> record, boolean html) {
+		return (String) call("changeObjectData",
+				new Class<?>[] { LinkedHashMap.class, String.class, UUID.class, boolean.class }, record, text, ITEMS,
+				html);
 	}
 
 	// entry condition
@@ -238,6 +250,52 @@ class ExecuteProcessConditionTest {
 		record.put("number_external", "EXT-9");
 
 		assertEquals("2026-17 EXT-9", text("#number# #number_external#", record));
+	}
+
+	// the body is HTML
+
+	@Test
+	void aValueInTheBodyShowsAsWrittenAndIsNotReadAsHtml() {
+		LinkedHashMap<String, Object> record = item(BigDecimal.ONE);
+		record.put("number", "<a href=\"https://example.com\">R&D</a> 'x'");
+
+		assertEquals("<p>Item &lt;a href=&quot;https://example.com&quot;&gt;R&amp;D&lt;/a&gt; &#39;x&#39;</p>",
+				body("<p>Item #number#</p>", record));
+	}
+
+	@Test
+	void theSameValueInTheTitleStaysAsItIs() {
+		LinkedHashMap<String, Object> record = item(BigDecimal.ONE);
+		record.put("number", "R&D <1>");
+
+		assertEquals("Item R&D <1>", text("Item #number#", record));
+	}
+
+	@Test
+	void theHtmlOfTheBodyAroundTheFieldsIsKept() {
+		assertEquals("<p><b>2026-17</b> &amp; <i>12500.00</i></p>",
+				body("<p><b>#number#</b> &amp; <i>#amount#</i></p>", item(new BigDecimal("12500.00"))));
+	}
+
+	@Test
+	void aNewLineOfAValueBecomesALineBreakInTheBody() {
+		LinkedHashMap<String, Object> record = item(BigDecimal.ONE);
+		record.put("number", "first\r\nsecond");
+
+		assertEquals("first<br>second", body("#number#", record));
+	}
+
+	@Test
+	void theDescriptionFromTheCodebookIsEscapedInTheBody() {
+		StaticData.modelCodebook.put(PARTNERS, List.of(new ComboboxDTO(PARTNER, "Smith & Sons")));
+
+		assertEquals("Smith &amp; Sons", body("#partner#", item(BigDecimal.ONE)));
+		assertEquals("Smith & Sons", text("#partner#", item(BigDecimal.ONE)));
+	}
+
+	@Test
+	void anEmptyFieldGivesNothingInTheBodyToo() {
+		assertEquals("<p></p>", body("<p>#amount#</p>", item(null)));
 	}
 
 	@Test
