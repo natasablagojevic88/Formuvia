@@ -1,6 +1,7 @@
 package rs.formuvia.common.service.impl;
 
 import java.net.HttpURLConnection;
+import java.sql.Connection;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -31,15 +32,33 @@ public class JobServiceImpl implements JobService {
 	@Inject
 	private CommonService commonService;
 
-	private DatabaseService databaseService = new DatabaseServiceImpl();
+	@Inject
+	private DatabaseService databaseService;
+
+	private final String JOB_LIST_QUERY = "listJobs.sql";
 
 	@Override
 	public List<JobListDTO> getList(UUID id) {
-		Map<Integer, Object> parameters = Map.of(1, JobItemUpdate.REPORT_QUARTZ_GROUP, 2,
-				commonService.getRoles().stream().toArray(String[]::new), 3, id == null ? "%" : id.toString());
+		Map<Integer, Object> parameters = createParameters(id, null, null, this.commonService);
 
-		return databaseService.executeNativeQuery(commonService.readQueryFromFile("listJobs.sql"), parameters,
+		return databaseService.executeNativeQuery(commonService.readQueryFromFile(JOB_LIST_QUERY), parameters,
 				JobListDTO.class);
+	}
+
+	private Map<Integer, Object> createParameters(UUID id, Integer columnSort, Integer limit,
+			CommonService commonService) {
+		return Map.of(1, JobItemUpdate.REPORT_QUARTZ_GROUP, 2, commonService.getRoles().stream().toArray(String[]::new),
+				3, id == null ? "%" : id.toString(), 4, columnSort == null ? 1 : columnSort, 5,
+				columnSort == null ? 1 : columnSort, 6, limit == null ? Integer.MAX_VALUE : limit);
+	}
+
+	@Override
+	public List<JobListDTO> getList(UUID id, Integer columnSort, Integer limit, CommonService commonService,
+			Connection connection) {
+		Map<Integer, Object> parameters = createParameters(id, columnSort, limit, commonService);
+		DatabaseService databaseService = new DatabaseServiceImpl();
+		return databaseService.executeNativeQuery(commonService.readQueryFromFile(JOB_LIST_QUERY), parameters,
+				JobListDTO.class, connection);
 	}
 
 	@Override

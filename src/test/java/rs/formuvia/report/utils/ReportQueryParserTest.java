@@ -11,13 +11,14 @@ import org.junit.jupiter.api.Test;
 import net.sf.jsqlparser.JSQLParserException;
 import net.sf.jsqlparser.parser.CCJSqlParserUtil;
 import net.sf.jsqlparser.statement.Statement;
-import net.sf.jsqlparser.util.deparser.SelectDeParser;
-import net.sf.jsqlparser.util.deparser.StatementDeParser;
+import jakarta.ws.rs.WebApplicationException;
+import rs.formuvia.report.service.impl.ReportPreviewServiceImpl;
 
 /**
  * The SQL of a report names its parameters as ":code". ReportServiceImpl checks with ParameterTablesNamesFinder
  * that a parameter is really used in the query, and ReportPreviewServiceImpl turns ":code" into "?" with
- * QuestionMarkDeParser, keeping the order in which the values are bound. Both depend on JSqlParser and are the
+ * QuestionMarkDeParser (getQueryPart), keeping the order in which the values are bound. The entry condition of a
+ * process step goes through the same getQueryPart. Both depend on JSqlParser and are the
  * first to break when its version is raised.
  */
 class ReportQueryParserTest {
@@ -29,16 +30,9 @@ class ReportQueryParserTest {
 		return finder.getNames();
 	}
 
-	/** The same steps as ReportPreviewServiceImpl.getQueryPart. */
-	private static Object[] questionMarks(String sql) throws JSQLParserException {
-		Statement statement = CCJSqlParserUtil.parse(sql);
-		StringBuilder builder = new StringBuilder();
-		QuestionMarkDeParser expressionDeParser = new QuestionMarkDeParser();
-		SelectDeParser selectDeParser = new SelectDeParser(expressionDeParser, builder);
-		expressionDeParser.setSelectVisitor(selectDeParser);
-		expressionDeParser.setBuilder(builder);
-		statement.accept(new StatementDeParser(expressionDeParser, selectDeParser, builder), null);
-		return new Object[] { builder.toString(), expressionDeParser.getOrder() };
+	/** The SQL with "?" in place of each parameter, and the names in the order their values are bound. */
+	private static Object[] questionMarks(String sql) {
+		return ReportPreviewServiceImpl.getQueryPart(sql);
 	}
 
 	@Test
@@ -69,7 +63,7 @@ class ReportQueryParserTest {
 	}
 
 	@Test
-	void namedParametersBecomeQuestionMarksInTheirOrder() throws JSQLParserException {
+	void namedParametersBecomeQuestionMarksInTheirOrder() {
 		Object[] part = questionMarks("select * from invoice where issued >= :from and issued <= :to and status = :status");
 
 		assertEquals("SELECT * FROM invoice WHERE issued >= ? AND issued <= ? AND status = ?", part[0]);
@@ -77,14 +71,14 @@ class ReportQueryParserTest {
 	}
 
 	@Test
-	void aParameterUsedTwiceIsBoundTwice() throws JSQLParserException {
+	void aParameterUsedTwiceIsBoundTwice() {
 		Object[] part = questionMarks("select * from invoice where :day between valid_from and valid_to or issued = :day");
 
 		assertEquals(List.of("day", "day"), part[1]);
 	}
 
 	@Test
-	void textThatLooksLikeAParameterInsideQuotesStaysAsItIs() throws JSQLParserException {
+	void textThatLooksLikeAParameterInsideQuotesStaysAsItIs() {
 		Object[] part = questionMarks("select ':not_a_parameter' as label from invoice where id = :id");
 
 		assertEquals(List.of("id"), part[1]);
@@ -95,5 +89,85 @@ class ReportQueryParserTest {
 	void invalidSqlIsRefused() {
 		// ReportServiceImpl answers this with "invalidQuery"
 		assertThrows(JSQLParserException.class, () -> parameterNames("select from where"));
+	}
+
+	@Test
+	void anOptionalParameterWithACastIsBoundEachTime() {
+		Object[] part = questionMarks("""
+				select * from invoice
+				where (cast(:from as date) is null or issued >= :from)
+				  and (cast(:partner as uuid) is null or partner = cast(:partner as uuid))""");
+
+		assertEquals(List.of("from", "from", "partner", "partner"), part[1]);
+	}
+
+	@Test
+	void anOrderChosenByTheUserIsBoundInsideCase() {
+		// developers/report-sql, "Order chosen by the user": a parameter is a value, so the order goes through CASE
+		Object[] part = questionMarks("""
+				select i.number, i.issued, i.amount
+				from invoice i
+				order by
+				  case when :sort = 'issued' then i.issued end desc,
+				  case when :sort = 'amount' then i.amount end desc,
+				  i.number""");
+
+		assertEquals(List.of("sort", "sort"), part[1]);
+		assertEquals(false, part[0].toString().contains(":sort"));
+	}
+
+	@Test
+	void aParameterInOrderByIsAValueNotAColumn() {
+		// "order by :sort" is valid SQL and sorts every row by the same value
+		Object[] part = questionMarks("select code, amount from invoice order by :sort");
+
+		assertEquals("SELECT code, amount FROM invoice ORDER BY ?", part[0]);
+		assertEquals(List.of("sort"), part[1]);
+	}
+
+	@Test
+	void anEntryConditionIsBoundFromTheColumnsOfTheRecord() {
+		// ExecuteProcess.checkItemCondition binds each name from the record, :id and :parent included
+		Object[] part = questionMarks(
+				"select coalesce(:amount, 0) > 10000 and not exists (select 1 from invoice where id = :parent and paid)");
+
+		assertEquals(List.of("amount", "parent"), part[1]);
+	}
+
+	@Test
+	void theParametersOfAProcedureCallAreBound() {
+		Object[] part = questionMarks("call invoice_close_month(cast(:month as date), :partner)");
+
+		assertEquals(List.of("month", "partner"), part[1]);
+		assertEquals(false, part[0].toString().contains(":"), part[0].toString());
+	}
+
+	@Test
+	void theParametersOfAnUpdateAreBound() {
+		Object[] part = questionMarks("update invoice set status = :status where due_date < :day and not paid");
+
+		assertEquals(List.of("status", "day"), part[1]);
+		assertEquals(false, part[0].toString().contains(":"), part[0].toString());
+	}
+
+	@Test
+	void theParametersOfAnInsertAndADeleteAreBound() {
+		assertEquals(List.of("text", "day"),
+				questionMarks("insert into log_entry (text, day) values (:text, :day)")[1]);
+		assertEquals(List.of("day"), questionMarks("delete from log_entry where day < :day")[1]);
+	}
+
+	@Test
+	void invalidSqlIsRefusedByGetQueryPart() {
+		assertThrows(WebApplicationException.class, () -> questionMarks("select from where"));
+	}
+
+	@Test
+	void aColumnNamedLikeAnSqlWordMustCarryItsTable() {
+		// JSqlParser takes a bare "number" for a word of SQL, PostgreSQL does not; a column code may be "number".
+		// With the table in front, or in quotes, it is read as a column. The guide (developers/database) says so.
+		assertThrows(WebApplicationException.class, () -> questionMarks("select number from invoice"));
+		assertEquals("SELECT i.number FROM invoice i", questionMarks("select i.number from invoice i")[0]);
+		assertEquals(List.of("number"), questionMarks("select i.amount from invoice i where i.number = :number")[1]);
 	}
 }

@@ -12,6 +12,7 @@ The web client lives in a separate repository: **[FormuviaFront](https://github.
 - Role-based access (`admin`, `user`), with roles assigned per user
 - User administration (list with paging, filtering and sorting; create, edit, delete)
 - Change own password
+- Start page: `/api/home` gives the signed-in user, in one call, the latest five of each - the active tasks waiting for them or one of their groups, the jobs of the scheduler they may see with the outcome of the last run, and the rows they added, changed or deleted lately (read from `track`), each with the translated name of its table and the identifiers the client opens the record with
 - Export of table data to Excel (`.xlsx`)
 - Excel entry template for a table defined through the model: translated column labels (required ones in red), per-type format, width and input check, drop-downs for codebooks, and the mapping of columns to fields - all on hidden sheets of the same file
 - Import of a filled-in template: every row goes through the same checks as an entry on the form, in one transaction - the first row that cannot be accepted stops the import and the answer says which row it was

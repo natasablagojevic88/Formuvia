@@ -114,4 +114,17 @@ public class BpmProcessExecuteController {
 
 		return Response.ok(bpmProcessExecuteService.getAllUsers()).build();
 	}
+
+	@GET
+	@Path(ApiRoute.bpmProcessDownloadFile)
+	@Operation(summary = "Download a file of the record of a task", description = "Returns the file stored in one column of type FILE of the record the task is about, as it is: the name of the file in Content-Disposition and its own content type. It does not ask for the view role of the table, because a task can be given to a user or a group without it; the task itself has to be taken by the current user and still active. The column is looked for among the columns of the table of the process.", responses = {
+			@ApiResponse(responseCode = "200", description = "The file", content = @Content(mediaType = MediaType.APPLICATION_OCTET_STREAM)),
+			@ApiResponse(responseCode = "400", description = "The task does not exist, is not taken by the current user or is no longer active, the table has no such column, or no file is stored in it", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
+			@ApiResponse(responseCode = "401", description = "No valid session", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))) })
+	public Response getDownloadFile(
+			@Parameter(description = "Identifier of the task, the step of the run", required = true) @PathParam("taskId") UUID taskId,
+			@Parameter(description = "Code of the column of type FILE the file is stored in", required = true) @PathParam("columnName") String columnName) {
+
+		return bpmProcessExecuteService.getDownloadFile(taskId, columnName);
+	}
 }

@@ -34,6 +34,7 @@ import rs.formuvia.bpm.entity.BpmProcessExecute;
 import rs.formuvia.bpm.entity.BpmProcessExecuteItem;
 import rs.formuvia.bpm.enums.BpmExecuteStatus;
 import rs.formuvia.bpm.enums.BpmExecuteType;
+import rs.formuvia.common.dto.ComboboxDTO;
 import rs.formuvia.common.entity.Notification;
 import rs.formuvia.common.service.CommonService;
 import rs.formuvia.common.service.ResourceBundleService;
@@ -49,6 +50,7 @@ import rs.formuvia.database.utils.DatabaseParameter;
 import rs.formuvia.database.utils.ExecuteQuery;
 import rs.formuvia.database.utils.QueryDatabaseOrder;
 import rs.formuvia.exceptions.CommonException;
+import rs.formuvia.model.dto.ModelColumnDTO;
 import rs.formuvia.model.dto.ModelDTO;
 import rs.formuvia.model.service.impl.ModelPreviewServiceImpl;
 import rs.formuvia.model.utils.ExecuteProcedure;
@@ -312,8 +314,10 @@ public class ExecuteProcess implements ExecuteQuery<Void> {
 				List<UUID> receiveIds = bpmItem.getBpmGroup() != null ? findAppUserIdForGroup(bpmItem.getBpmGroup())
 						: reveice.stream().map(a -> a.getAppUserId()).toList();
 				List<AppUser> usersToReceive = findUsersFromIds(receiveIds);
-				String body = changeObjectData(object, bpmItem.getMailBody());
-				String title = changeObjectData(object, bpmItem.getMailSubject());
+				String body = changeObjectData(object, bpmItem.getMailBody(),
+						executeItem.getProcessExecute().getModel().getModel().getId());
+				String title = changeObjectData(object, bpmItem.getMailSubject(),
+						executeItem.getProcessExecute().getModel().getModel().getId());
 				for (AppUser user : usersToReceive) {
 					Notification notification = new Notification();
 					notification.setAppUser(user);
@@ -421,7 +425,11 @@ public class ExecuteProcess implements ExecuteQuery<Void> {
 				.collect(Collectors.toList());
 	}
 
-	private static String changeObjectData(LinkedHashMap<String, Object> object, String text) {
+	private static String changeObjectData(LinkedHashMap<String, Object> object, String text, UUID modelId) {
+
+		List<ModelColumnDTO> columnsWithCodebook = StaticData.modelColumns.stream()
+				.filter(a -> a.getModelId().equals(modelId)).filter(a -> a.getCodebookId() != null)
+				.collect(Collectors.toList());
 
 		Iterator<String> iterator = object.keySet().iterator();
 		while (iterator.hasNext()) {
@@ -430,7 +438,20 @@ public class ExecuteProcess implements ExecuteQuery<Void> {
 			if (!text.contains(MESSAGE_DELIMITER + key + MESSAGE_DELIMITER))
 				continue;
 			Object value = object.get(key);
-			text = text.replace(MESSAGE_DELIMITER + key + MESSAGE_DELIMITER, value == null ? "" : value.toString());
+			String comboboxValue = null;
+			if (columnsWithCodebook.stream().filter(a -> a.getCode().equals(key)).count() > 0 && value != null) {
+				ModelColumnDTO column = columnsWithCodebook.stream().filter(a -> a.getCode().equals(key)).findFirst()
+						.get();
+				ComboboxDTO combobox = StaticData.modelCodebook.get(column.getCodebookId()).stream()
+						.filter(a -> a.getValue().toString().equals(value.toString())).findFirst().orElse(null);
+
+				if (combobox != null)
+					comboboxValue = combobox.getOption();
+
+			}
+
+			text = text.replace(MESSAGE_DELIMITER + key + MESSAGE_DELIMITER,
+					value == null ? "" : comboboxValue != null ? comboboxValue : value.toString());
 		}
 
 		return text;

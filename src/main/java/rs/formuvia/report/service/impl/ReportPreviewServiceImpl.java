@@ -212,6 +212,7 @@ public class ReportPreviewServiceImpl implements ReportPreviewService {
 
 	@Override
 	public Response getReportPreviewJasper(LinkedHashMap<String, Object> parameters, UUID reportId, Boolean checkRole) {
+		databaseService = databaseService == null ? new DatabaseServiceImpl() : databaseService;
 		if (checkRole)
 			checkRole(reportId);
 		ReportPreviewJasper reportPreviewJasper = new ReportPreviewJasper(httpServletRequest, parameters, reportId);

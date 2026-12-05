@@ -30,6 +30,7 @@ public class DownloadModelFile implements ExecuteQuery<Response> {
 	private final UUID modelId;
 	private final UUID id;
 	private final String columnName;
+	private final Boolean checkRole;
 	private static final String COLUMN_TO_REPLACE = "#column_name#";
 	private static final String TABLE_TO_REPLACE = "#table_name#";
 	private static final String QUERY = "select #column_name# from #table_name# where id=?";
@@ -37,18 +38,22 @@ public class DownloadModelFile implements ExecuteQuery<Response> {
 	private CommonService commonService;
 	private static DatabaseService databaseService = new DatabaseServiceImpl();
 
-	public DownloadModelFile(HttpServletRequest httpServletRequest, UUID modelId, UUID id, String columnName) {
+	public DownloadModelFile(HttpServletRequest httpServletRequest, UUID modelId, UUID id, String columnName,
+			Boolean checkRole) {
 		this.httpServletRequest = httpServletRequest;
 		this.modelId = modelId;
 		this.id = id;
 		this.columnName = columnName;
+		this.checkRole = checkRole;
 		this.commonService = new CommonServiceImpl(this.httpServletRequest);
 	}
 
 	@Override
 	public Response execute(Connection connection) throws Exception {
 		ModelDTO modelDTO = ModelPreviewServiceImpl.findModel(modelId);
-		this.commonService.checkRole(modelDTO.getPreviewRoleCode());
+
+		if (this.checkRole)
+			this.commonService.checkRole(modelDTO.getPreviewRoleCode());
 
 		ModelFile modelFile = findModelFile(columnName, modelDTO, id, connection);
 		if (StringUtils.isNull(modelFile))

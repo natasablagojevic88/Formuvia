@@ -28,7 +28,7 @@ public class JobDelete implements ExecuteQuery<Void> {
 	@Override
 	public Void execute(Connection connection) throws Exception {
 		JobItem jobItem = databaseService.findById(id, JobItem.class, connection);
-		this.databaseService.delete(jobItem);
+		this.databaseService.delete(jobItem, connection);
 		deleteJob(jobItem);
 		return null;
 	}

@@ -32,6 +32,11 @@ class MemoryDatabase implements DatabaseService {
 	boolean nameTaken;
 	/** The runs of processes, finished or not, that the checks for a running process look through. */
 	final List<BpmProcessExecuteDTO> runs = new ArrayList<>();
+	/** The rows a native query returns (the entry condition of a step); null: a native query fails. */
+	List<Object> nativeRows;
+	/** The last native query asked, with its parameters. */
+	String nativeQuery;
+	Map<Integer, Object> nativeParameters;
 
 	/** Puts this database in place of the one the class under test made for itself. */
 	static MemoryDatabase into(Object target) {
@@ -151,9 +156,14 @@ class MemoryDatabase implements DatabaseService {
 	}
 
 	@Override
+	@SuppressWarnings("unchecked")
 	public <C> List<C> executeNativeQuery(String query, Map<Integer, Object> parameters, Class<C> resultClass,
 			Connection connection) {
-		throw new UnsupportedOperationException();
+		if (nativeRows == null)
+			throw new UnsupportedOperationException();
+		nativeQuery = query;
+		nativeParameters = parameters;
+		return (List<C>) nativeRows;
 	}
 
 	@Override

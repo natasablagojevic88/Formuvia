@@ -8,6 +8,8 @@ public class ApiRoute {
 	public static final String session = "/session";
 	public static final String sessionChangePassword = "/session/change-password";
 
+	public static final String home = "/home";
+
 	public static final String appuser = "/appuser";
 	public static final String appuserId = "/appuser/{id}";
 	public static final String appuserTable = "/appuser/table";
@@ -133,5 +135,6 @@ public class ApiRoute {
 	public static final String bpmProcessListTask = "/bpm-process-execute/list-task";
 	public static final String bpmProcessAnswerTask = "/bpm-process-execute/answer/{taskId}";
 	public static final String bpmProcessAllUsers = "/bpm-process-execute/all-users";
+	public static final String bpmProcessDownloadFile = "/bpm-process-execute/download-file/{taskId}/{columnName}";
 
 }

@@ -107,7 +107,7 @@ public class ModelPreviewServiceImpl implements ModelPreviewService {
 
 	@Override
 	public Response getDownloadFile(UUID modelId, UUID id, String columnName) {
-		DownloadModelFile downloadModelFile = new DownloadModelFile(httpServletRequest, modelId, id, columnName);
+		DownloadModelFile downloadModelFile = new DownloadModelFile(httpServletRequest, modelId, id, columnName, true);
 		return this.databaseService.executeQuery(downloadModelFile);
 	}
 

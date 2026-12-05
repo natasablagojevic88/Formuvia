@@ -49,14 +49,7 @@ public class BpmAnswerTask implements ExecuteQuery<Void> {
 		BpmProcessExecuteItem bpmProcessExecuteItem = this.databaseService.findById(taskId, BpmProcessExecuteItem.class,
 				connection);
 
-		if (StringUtils.isNull(bpmProcessExecuteItem.getTaskUser()))
-			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "taskHasNoAssigedUser", null);
-
-		if (!bpmProcessExecuteItem.getTaskUser().getId().equals(commonService.getUser().getId()))
-			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "taskHasNoAssigedUser", null);
-
-		if (!bpmProcessExecuteItem.getStatus().equals(BpmExecuteStatus.ACTIVE))
-			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "taskIsNotActive", null);
+		checkTask(bpmProcessExecuteItem, commonService);
 
 		if (taskUserResponseDTO.getStatus().equals(BpmResponseStatus.FORWARD)
 				&& StringUtils.isNull(taskUserResponseDTO.getForwardUserId()))
@@ -154,6 +147,18 @@ public class BpmAnswerTask implements ExecuteQuery<Void> {
 		}
 
 		return null;
+	}
+
+	public static void checkTask(BpmProcessExecuteItem bpmProcessExecuteItem, CommonService commonService) {
+
+		if (StringUtils.isNull(bpmProcessExecuteItem.getTaskUser()))
+			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "taskHasNoAssigedUser", null);
+
+		if (!bpmProcessExecuteItem.getTaskUser().getId().equals(commonService.getUser().getId()))
+			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "taskHasNoAssigedUser", null);
+
+		if (!bpmProcessExecuteItem.getStatus().equals(BpmExecuteStatus.ACTIVE))
+			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "taskIsNotActive", null);
 	}
 
 }

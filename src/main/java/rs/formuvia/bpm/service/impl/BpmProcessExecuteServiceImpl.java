@@ -1,6 +1,7 @@
 package rs.formuvia.bpm.service.impl;
 
 import java.net.HttpURLConnection;
+import java.sql.Connection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +13,7 @@ import org.jvnet.hk2.annotations.Service;
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.core.Context;
+import jakarta.ws.rs.core.Response;
 import rs.formuvia.bpm.dto.ShowTaskDTO;
 import rs.formuvia.bpm.dto.TaskListDTO;
 import rs.formuvia.bpm.dto.TaskUserResponseDTO;
@@ -24,10 +26,12 @@ import rs.formuvia.common.dto.ComboboxDTO;
 import rs.formuvia.common.service.CommonService;
 import rs.formuvia.common.service.ResourceBundleService;
 import rs.formuvia.database.service.DatabaseService;
+import rs.formuvia.database.service.impl.DatabaseServiceImpl;
 import rs.formuvia.exceptions.CommonException;
 import rs.formuvia.exceptions.ForbiddenException;
 import rs.formuvia.model.dto.ModelColumnPreviewDTO;
 import rs.formuvia.model.utils.CreateForm;
+import rs.formuvia.model.utils.DownloadModelFile;
 import rs.formuvia.utils.StaticData;
 import rs.formuvia.utils.StringUtils;
 
@@ -50,10 +54,27 @@ public class BpmProcessExecuteServiceImpl implements BpmProcessExecuteService {
 
 	@Override
 	public List<TaskListDTO> getListTasks() {
-		Map<Integer, Object> parameters = Map.of(1, commonService.getUser().getId(), 2,
-				commonService.getUser().getId());
+		Map<Integer, Object> parameters = createParameters(this.commonService, null);
 		List<TaskListDTO> list = this.databaseService
 				.executeNativeQuery(commonService.readQueryFromFile(LIST_TASKS_FILE), parameters, TaskListDTO.class);
+		list.forEach(a -> {
+			a.setTaskName(resourceBundleService.getText(a.getTaskName()));
+		});
+		return list;
+	}
+
+	private Map<Integer, Object> createParameters(CommonService commonService, Integer limit) {
+		return Map.of(1, commonService.getUser().getId(), 2, commonService.getUser().getId(), 3,
+				limit == null ? Integer.MAX_VALUE : limit);
+	}
+
+	@Override
+	public List<TaskListDTO> getListTasks(ResourceBundleService resourceBundleService, CommonService commonService,
+			Integer limit, Connection connection) {
+		Map<Integer, Object> parameters = createParameters(commonService, null);
+		DatabaseService databaseService = new DatabaseServiceImpl();
+		List<TaskListDTO> list = databaseService.executeNativeQuery(commonService.readQueryFromFile(LIST_TASKS_FILE),
+				parameters, TaskListDTO.class, connection);
 		list.forEach(a -> {
 			a.setTaskName(resourceBundleService.getText(a.getTaskName()));
 		});
@@ -173,6 +194,17 @@ public class BpmProcessExecuteServiceImpl implements BpmProcessExecuteService {
 				.map(a -> new ComboboxDTO(a.getId(), a.getUsername() + " - " + a.getUsername() + " " + a.getSurname()))
 				.toList();
 		return list.stream().sorted(Comparator.comparing(ComboboxDTO::getOption)).toList();
+	}
+
+	@Override
+	public Response getDownloadFile(UUID taskId, String columnName) {
+		BpmProcessExecuteItem processExecuteItem = this.databaseService.findById(taskId, BpmProcessExecuteItem.class);
+		BpmAnswerTask.checkTask(processExecuteItem, commonService);
+
+		DownloadModelFile downloadModelFile = new DownloadModelFile(httpServletRequest,
+				processExecuteItem.getProcessExecute().getModel().getModel().getId(),
+				processExecuteItem.getProcessExecute().getDataId(), columnName, false);
+		return this.databaseService.executeQuery(downloadModelFile);
 	}
 
 }

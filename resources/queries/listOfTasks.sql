@@ -16,4 +16,5 @@ i.status ='ACTIVE'
 and i.bpm_item =bi.id
 and (i.task_user = ? OR ( i.task_user IS NULL and gu.appuser=?))
 order by 
-3 desc
+3 DESC
+LIMIT ?

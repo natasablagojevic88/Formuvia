@@ -1,5 +1,6 @@
 package rs.formuvia.common.service;
 
+import java.sql.Connection;
 import java.util.List;
 import java.util.UUID;
 
@@ -17,5 +18,8 @@ public interface JobService {
 	void getExecute(UUID id);
 
 	DatabaseTable<JobLogDTO> getJobLogs(UUID id, DatabaseParameter databaseParameter);
+
+	List<JobListDTO> getList(UUID id, Integer columnSort, Integer limit, CommonService commonService,
+			Connection connection);
 
 }

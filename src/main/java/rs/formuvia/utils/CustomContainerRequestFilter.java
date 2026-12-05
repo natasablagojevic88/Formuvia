@@ -36,7 +36,6 @@ import rs.formuvia.common.entity.Token;
 import rs.formuvia.common.service.CommonService;
 import rs.formuvia.common.service.impl.LoginServiceImpl;
 import rs.formuvia.database.service.DatabaseService;
-import rs.formuvia.database.service.impl.DatabaseServiceImpl;
 import rs.formuvia.database.utils.DatabaseFilter;
 import rs.formuvia.database.utils.DatabaseParameter;
 import rs.formuvia.exceptions.ForbiddenException;
@@ -57,7 +56,8 @@ public class CustomContainerRequestFilter implements ContainerRequestFilter {
 	private String[] apiNonAuthorized = new String[] { ApiRoute.login, "/openapi.json", ApiRoute.openApiModule };
 	private final String webHookExecuteUrl = "/execute/webhook/";
 
-	private DatabaseService databaseService = new DatabaseServiceImpl();
+	@Inject
+	private DatabaseService databaseService;
 
 	public static final String CONTENT_TYPE = "Content-Type";
 
