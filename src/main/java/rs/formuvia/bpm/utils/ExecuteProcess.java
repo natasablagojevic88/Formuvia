@@ -315,9 +315,9 @@ public class ExecuteProcess implements ExecuteQuery<Void> {
 						: reveice.stream().map(a -> a.getAppUserId()).toList();
 				List<AppUser> usersToReceive = findUsersFromIds(receiveIds);
 				String body = changeObjectData(object, bpmItem.getMailBody(),
-						executeItem.getProcessExecute().getModel().getModel().getId());
+						executeItem.getProcessExecute().getModel().getModel().getId(), true);
 				String title = changeObjectData(object, bpmItem.getMailSubject(),
-						executeItem.getProcessExecute().getModel().getModel().getId());
+						executeItem.getProcessExecute().getModel().getModel().getId(), false);
 				for (AppUser user : usersToReceive) {
 					Notification notification = new Notification();
 					notification.setAppUser(user);
@@ -425,7 +425,8 @@ public class ExecuteProcess implements ExecuteQuery<Void> {
 				.collect(Collectors.toList());
 	}
 
-	private static String changeObjectData(LinkedHashMap<String, Object> object, String text, UUID modelId) {
+	private static String changeObjectData(LinkedHashMap<String, Object> object, String text, UUID modelId,
+			boolean html) {
 
 		List<ModelColumnDTO> columnsWithCodebook = StaticData.modelColumns.stream()
 				.filter(a -> a.getModelId().equals(modelId)).filter(a -> a.getCodebookId() != null)
@@ -449,12 +450,30 @@ public class ExecuteProcess implements ExecuteQuery<Void> {
 					comboboxValue = combobox.getOption();
 
 			}
-
+			String replacement = value == null ? "" : comboboxValue != null ? comboboxValue : value.toString();
 			text = text.replace(MESSAGE_DELIMITER + key + MESSAGE_DELIMITER,
-					value == null ? "" : comboboxValue != null ? comboboxValue : value.toString());
+					html ? escapeHtml(replacement) : replacement);
 		}
 
 		return text;
+	}
+
+	private static String escapeHtml(String value) {
+		StringBuilder escaped = new StringBuilder(value.length());
+		for (char c : value.toCharArray()) {
+			switch (c) {
+			case '&' -> escaped.append("&amp;");
+			case '<' -> escaped.append("&lt;");
+			case '>' -> escaped.append("&gt;");
+			case '"' -> escaped.append("&quot;");
+			case '\'' -> escaped.append("&#39;");
+			case '\n' -> escaped.append("<br>");
+			case '\r' -> {
+			}
+			default -> escaped.append(c);
+			}
+		}
+		return escaped.toString();
 	}
 
 	@SuppressWarnings("unchecked")
