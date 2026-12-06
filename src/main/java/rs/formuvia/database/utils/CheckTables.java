@@ -7,6 +7,7 @@ import java.util.stream.Collectors;
 
 import jakarta.persistence.Table;
 import lombok.RequiredArgsConstructor;
+import rs.formuvia.common.entity.LogTable;
 import rs.formuvia.common.entity.Notification;
 import rs.formuvia.common.entity.Track;
 import rs.formuvia.common.service.CommonService;
@@ -110,7 +111,8 @@ public class CheckTables implements ExecuteQuery<Void> {
 
 			}
 
-			if (tableInfo.getName().equals(Track.class.getAnnotation(Table.class).name())) {
+			if (tableInfo.getName().equals(Track.class.getAnnotation(Table.class).name())
+					|| tableInfo.getName().equals(LogTable.class.getAnnotation(Table.class).name())) {
 				continue;
 			}
 
