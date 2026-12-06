@@ -184,7 +184,7 @@ public class CreateForm implements ExecuteQuery<ObjectFormDTO> {
 		modelColumnPreviewDTO.setColumnType(ColumnType.UUID);
 		modelColumnPreviewDTO.setEditable(false);
 		modelColumnPreviewDTO.setName(UpdateModel.PARENT_COLUMN_NAME);
-		modelColumnPreviewDTO.setNullable(true);
+		modelColumnPreviewDTO.setNullable(false);
 		modelColumnPreviewDTO.setTextArea(false);
 		modelColumnPreviewDTO.setValue(this.parent);
 		return modelColumnPreviewDTO;

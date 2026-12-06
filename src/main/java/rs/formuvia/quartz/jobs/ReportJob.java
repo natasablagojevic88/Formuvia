@@ -137,6 +137,8 @@ public class ReportJob implements Job {
 				case SQL:
 					getSqlJob(jobItem, report);
 					break;
+				case JSON:
+					break;
 
 				}
 			}

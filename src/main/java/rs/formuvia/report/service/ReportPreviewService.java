@@ -19,4 +19,6 @@ public interface ReportPreviewService {
 
 	Response getReportPreviewJasper(LinkedHashMap<String, Object> parameters, UUID reportId, Boolean checkRole);
 
+	Response getReportPreviewJson(LinkedHashMap<String, Object> parameters, UUID reportId, Boolean checkRole);
+
 }

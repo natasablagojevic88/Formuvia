@@ -42,8 +42,10 @@ import rs.formuvia.report.dto.ReportResultDTO;
 import rs.formuvia.report.enums.ReportType;
 import rs.formuvia.report.service.ReportPreviewService;
 import rs.formuvia.report.utils.CreateReportInfo;
+import rs.formuvia.report.utils.ExecuteReportJson;
 import rs.formuvia.report.utils.ExecuteReportPreview;
 import rs.formuvia.report.utils.QuestionMarkDeParser;
+import rs.formuvia.report.utils.QuestionMarkSelectDeParser;
 import rs.formuvia.report.utils.ReportPreviewJasper;
 import rs.formuvia.utils.StaticData;
 import rs.formuvia.utils.StringUtils;
@@ -94,14 +96,15 @@ public class ReportPreviewServiceImpl implements ReportPreviewService {
 		Object[] sqlPart = getQueryPart(reportDTO.getSqlQuery());
 		String query = sqlPart[0].toString();
 		List<String> orderParameters = (List<String>) sqlPart[1];
-		Map<Integer, Object> parameterQuery = createParameters(orderParameters, parameters, reportId);
+		Map<Integer, Object> parameterQuery = createParameters(orderParameters, parameters, reportId,
+				this.commonService);
 		ExecuteReportPreview executeReportPreview = new ExecuteReportPreview(httpServletRequest, query, parameterQuery);
 
 		return this.databaseService.executeQuery(executeReportPreview);
 	}
 
-	private Map<Integer, Object> createParameters(List<String> orderParameters,
-			LinkedHashMap<String, Object> parameters, UUID reportId) {
+	public static Map<Integer, Object> createParameters(List<String> orderParameters,
+			LinkedHashMap<String, Object> parameters, UUID reportId, CommonService commonService) {
 		Map<Integer, Object> parameterQuery = new HashMap<>();
 
 		int count = 0;
@@ -127,7 +130,7 @@ public class ReportPreviewServiceImpl implements ReportPreviewService {
 
 		StringBuilder builder = new StringBuilder();
 		QuestionMarkDeParser expressionDeParser = new QuestionMarkDeParser();
-		SelectDeParser selectDeParser = new SelectDeParser(expressionDeParser, builder);
+		SelectDeParser selectDeParser = new QuestionMarkSelectDeParser(expressionDeParser, builder);
 		expressionDeParser.setSelectVisitor(selectDeParser);
 		expressionDeParser.setBuilder(builder);
 
@@ -195,7 +198,8 @@ public class ReportPreviewServiceImpl implements ReportPreviewService {
 		Object[] sqlPart = getQueryPart(reportDTO.getSqlQuery());
 		String query = sqlPart[0].toString();
 		List<String> orderParameters = (List<String>) sqlPart[1];
-		Map<Integer, Object> parameterQuery = createParameters(orderParameters, parameters, reportId);
+		Map<Integer, Object> parameterQuery = createParameters(orderParameters, parameters, reportId,
+				this.commonService);
 		this.databaseService.executeUpdateQuery(query, parameterQuery);
 
 	}
@@ -217,6 +221,16 @@ public class ReportPreviewServiceImpl implements ReportPreviewService {
 			checkRole(reportId);
 		ReportPreviewJasper reportPreviewJasper = new ReportPreviewJasper(httpServletRequest, parameters, reportId);
 		return databaseService.executeQuery(reportPreviewJasper);
+	}
+
+	@Override
+	public Response getReportPreviewJson(LinkedHashMap<String, Object> parameters, UUID reportId, Boolean checkRole) {
+		ExecuteReportJson executeReportJson = new ExecuteReportJson(httpServletRequest, parameters, reportId);
+
+		if (checkRole)
+			checkRole(reportId);
+
+		return this.databaseService.executeQuery(executeReportJson);
 	}
 
 }

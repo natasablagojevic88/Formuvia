@@ -92,7 +92,8 @@ public class ReportServiceImpl implements ReportService {
 				: this.databaseService.findById(reportParameterDTO.getId(), ReportParameter.class);
 		Report report = this.databaseService.findById(reportParameterDTO.getReportId(), Report.class);
 
-		if (report.getType().equals(ReportType.EXECUTE) || report.getType().equals(ReportType.SQL)) {
+		if (report.getType().equals(ReportType.EXECUTE) || report.getType().equals(ReportType.SQL)
+				|| report.getType().equals(ReportType.JSON)) {
 			if (!UpdateColumnModel.COLUMN_NAME.matcher(reportParameterDTO.getCode()).matches())
 				throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "invalidParameterCode",
 						reportParameterDTO.getCode());

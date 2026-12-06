@@ -59,7 +59,8 @@ public class UpdateReport implements ExecuteQuery<ReportDTO> {
 		Report report = StringUtils.isNull(reportDTO.getId()) ? new Report()
 				: this.databaseService.findById(reportDTO.getId(), Report.class, connection);
 
-		if (reportDTO.getType().equals(ReportType.EXECUTE) || reportDTO.getType().equals(ReportType.SQL)) {
+		if (reportDTO.getType().equals(ReportType.EXECUTE) || reportDTO.getType().equals(ReportType.SQL)
+				|| reportDTO.getType().equals(ReportType.JSON)) {
 			if (StringUtils.isNull(reportDTO.getSqlQuery()))
 				throw new NotNullException(UniqueException.findFieldFromList(ReportDTO.class, "sqlQuery"));
 			report.setJasperFile(null);
@@ -151,7 +152,7 @@ public class UpdateReport implements ExecuteQuery<ReportDTO> {
 
 		Statement statement = statements.getFirst();
 
-		if (reportType.equals(ReportType.SQL)) {
+		if (reportType.equals(ReportType.SQL) || reportType.equals(ReportType.JSON)) {
 			if (!(statement instanceof Select)) {
 				throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "onlySelectAllowed", sqlQuery);
 			}

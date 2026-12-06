@@ -97,6 +97,7 @@ public class ApiRoute {
 	public static final String reportPreviewExcel = "/report/preview/{reportId}/excel";
 	public static final String reportPreviewExecute = "/report/preview/{reportId}/execute";
 	public static final String reportPreviewJasper = "/report/preview/{reportId}/jasper";
+	public static final String reportPreviewJson = "/report/preview/{reportId}/json";
 
 	public static final String openApiModule = "/openapi-module.json";
 

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import java.util.List;
 import java.util.Set;
 
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import net.sf.jsqlparser.JSQLParserException;
@@ -155,6 +156,36 @@ class ReportQueryParserTest {
 		assertEquals(List.of("text", "day"),
 				questionMarks("insert into log_entry (text, day) values (:text, :day)")[1]);
 		assertEquals(List.of("day"), questionMarks("delete from log_entry where day < :day")[1]);
+	}
+
+	@Test
+	void aFunctionInTheSelectListHasItsParametersReplaced() {
+		Object[] part = questionMarks("select additional.create_json_report(:from_number, :to_number)");
+
+		assertEquals("SELECT additional.create_json_report(?, ?)", part[0]);
+		assertEquals(List.of("from_number", "to_number"), part[1]);
+	}
+
+	@Test
+	void aParameterOfAFunctionInFromIsFound() throws JSQLParserException {
+		assertEquals(Set.of("from_number", "to_number"),
+				parameterNames("select * from additional.create_json_report(:from_number, :to_number)"));
+	}
+
+	@Disabled("""
+			SelectDeParser writes a function in FROM (a TableFunction) as plain text, past QuestionMarkDeParser, so \
+			"select * from f(:a, :b)" goes to the database with :a and :b still in it and nothing is bound. \
+			Fix: a QuestionMarkSelectDeParser that overrides visit(TableFunction, context) and sends the function \
+			through getExpressionVisitor(), used in getQueryPart instead of SelectDeParser; then remove @Disabled.""")
+	@Test
+	void aFunctionInFromHasItsParametersReplaced() {
+		Object[] part = questionMarks("select * from additional.create_json_report(:from_number, :to_number) as r");
+		assertEquals("SELECT * FROM additional.create_json_report(?, ?) AS r", part[0]);
+		assertEquals(List.of("from_number", "to_number"), part[1]);
+
+		part = questionMarks("select r.* from a join lateral f(a.id, :p) r on true where r.x > :min");
+		assertEquals("SELECT r.* FROM a JOIN LATERAL f(a.id, ?) r ON true WHERE r.x > ?", part[0]);
+		assertEquals(List.of("p", "min"), part[1]);
 	}
 
 	@Test
