@@ -54,6 +54,7 @@ import rs.formuvia.report.dto.ReportResultDTO;
 import rs.formuvia.report.entity.Report;
 import rs.formuvia.report.service.ReportPreviewService;
 import rs.formuvia.report.service.impl.ReportPreviewServiceImpl;
+import rs.formuvia.report.utils.ExecuteReportJson;
 import rs.formuvia.utils.CustomDefaultExceptionMapper;
 import rs.formuvia.utils.StaticData;
 import rs.formuvia.utils.StringUtils;
@@ -93,6 +94,9 @@ public class ReportJob implements Job {
 	private final String HEADER_CELL_STYLE = "background-color:#e0e0e0;font-weight:bold;border:1px solid #b0b0b0;padding:4px 8px;text-align:left";
 	private final String CELL_STYLE = "border:1px solid #b0b0b0;padding:4px 8px";
 	private final String EMPTY_CELL = "&nbsp;";
+	private static final String JSON_STYLE = "font-family:Consolas,Menlo,monospace;font-size:13px;"
+			+ "white-space:pre-wrap;word-break:break-word;background:#f6f8fa;"
+			+ "border:1px solid #d0d7de;border-radius:6px;padding:12px;margin:0";
 
 	private final String ERROR = "NoImport";
 	private final String ERROR_FILE_DELIMITER = ",";
@@ -138,6 +142,7 @@ public class ReportJob implements Job {
 					getSqlJob(jobItem, report);
 					break;
 				case JSON:
+					getJsonJob(jobItem, report);
 					break;
 
 				}
@@ -311,11 +316,7 @@ public class ReportJob implements Job {
 
 			}
 		} else if (jobItem.getJobType().equals(JobType.EXPORT_FILE)) {
-			File folder = new File(jobItem.getFilePath());
-			if (!folder.exists())
-				throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "noPathFound", jobItem.getFilePath());
-			if (!folder.isDirectory())
-				throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "noPathFound", jobItem.getFilePath());
+			File folder = checkFilePath(jobItem.getFilePath());
 			switch (jobItem.getExportType()) {
 			case CSV:
 				ReportResultDTO result = this.reportPreviewService.getReportPreviewTable(parameters, report.getId(),
@@ -346,6 +347,46 @@ public class ReportJob implements Job {
 				}
 				break;
 
+			}
+		}
+	}
+
+	private File checkFilePath(String path) {
+		File folder = new File(path);
+		if (!folder.exists())
+			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "noPathFound", path);
+		if (!folder.isDirectory())
+			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "noPathFound", path);
+		return folder;
+	}
+
+	private void getJsonJob(JobItem jobItem, Report report) {
+		LinkedHashMap<String, Object> parameters = getParameters(report.getId());
+		ExecuteReportJson executeReportJson = new ExecuteReportJson(null, parameters, report.getId());
+		String jsonText = (String) this.databaseService.executeQuery(executeReportJson).getEntity();
+		if (jobItem.getJobType().equals(JobType.SEND_MAIL)) {
+			if (StringUtils.isNull(jobItem.getReceive()))
+				return;
+
+			switch (jobItem.getJobOutputType()) {
+			case ATTACHMENT:
+				this.sendMailService.sendMail(jobItem.getSmtp(), jobItem.getReceive(), jobItem.getMailSubject(),
+						jobItem.getMailBody(), jsonText.getBytes(StandardCharsets.UTF_8), jobItem.getFileName());
+
+				break;
+			case INLINE:
+				this.sendMailService.sendMail(jobItem.getSmtp(), jobItem.getReceive(), jobItem.getMailSubject(),
+						createJsonBody(jsonText, jobItem.getMailBody()));
+				break;
+
+			}
+		} else if (jobItem.getJobType().equals(JobType.EXPORT_FILE)) {
+			File folder = checkFilePath(jobItem.getFilePath());
+			try {
+				FileUtils.writeByteArrayToFile(new File(folder.getAbsolutePath() + "/" + jobItem.getFileName()),
+						jsonText.getBytes(StandardCharsets.UTF_8));
+			} catch (IOException e) {
+				throw new WebApplicationException(e);
 			}
 		}
 	}
@@ -398,6 +439,17 @@ public class ReportJob implements Job {
 			html.append("</tr>");
 		}
 		html.append("</tbody></table>");
+
+		return html.toString();
+	}
+
+	private String createJsonBody(String jsonText, String mailBody) {
+		StringBuilder html = new StringBuilder();
+
+		if (StringUtils.hasText(mailBody))
+			html.append(mailBody).append("<br>");
+
+		html.append("<pre style=\"").append(JSON_STYLE).append("\">").append(escapeHtml(jsonText)).append("</pre>");
 
 		return html.toString();
 	}

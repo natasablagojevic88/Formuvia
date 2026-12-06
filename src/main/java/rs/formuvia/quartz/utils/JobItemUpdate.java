@@ -83,13 +83,13 @@ public class JobItemUpdate implements ExecuteQuery<JobItemDTO> {
 		if (StringUtils.notNull(jobItemDTO.getId()))
 			if (!jobItemDTO.getName().equals(jobItem.getName()))
 				throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "noNameChangedAllow", null);
-
+		jobItemDTO.setJobCronId(StringUtils.isNull(jobItemDTO.getId()) ? null : jobItem.getJobCron().getId());
 		modelMapper.map(jobItemDTO, jobItem);
 		JobCron jobCron = this.databaseService.save(jobItem.getJobCron(), connection);
 		jobItem.setJobCron(jobCron);
 		jobItem = this.databaseService.save(jobItem, connection);
 		JobItemDTO jobItemDTOFinal = modelMapper.map(jobItem, JobItemDTO.class);
-		loadJob(jobItemDTOFinal);
+		loadJob(jobItemDTOFinal, true);
 		return jobItemDTOFinal;
 	}
 
@@ -100,7 +100,7 @@ public class JobItemUpdate implements ExecuteQuery<JobItemDTO> {
 				.usingJobData(JOB_ID, jobId.toString()).withIdentity(jobName, REPORT_QUARTZ_GROUP).build();
 	}
 
-	public static void loadJob(JobItemDTO jobItemDTO) {
+	public static void loadJob(JobItemDTO jobItemDTO, Boolean sendError) {
 		if (StaticData.databaseScheduler == null)
 			return;
 
@@ -127,7 +127,9 @@ public class JobItemUpdate implements ExecuteQuery<JobItemDTO> {
 			}
 		} catch (SchedulerException e) {
 			logger.error(e.getMessage(), e);
-			throw new WebApplicationException(e);
+
+			if (sendError)
+				throw new WebApplicationException(e);
 		}
 
 	}
@@ -227,7 +229,8 @@ public class JobItemUpdate implements ExecuteQuery<JobItemDTO> {
 		if (StringUtils.notNull(jobItemDTO.getReportId())) {
 			report = this.databaseService.findById(jobItemDTO.getReportId(), Report.class, connection);
 
-			if (report.getType().equals(ReportType.JASPER) || report.getType().equals(ReportType.SQL)) {
+			if (report.getType().equals(ReportType.JASPER) || report.getType().equals(ReportType.SQL)
+					|| report.getType().equals(ReportType.JSON)) {
 
 				if (!(jobItemDTO.getJobType().equals(JobType.EXPORT_FILE)
 						|| jobItemDTO.getJobType().equals(JobType.SEND_MAIL))) {
@@ -239,16 +242,8 @@ public class JobItemUpdate implements ExecuteQuery<JobItemDTO> {
 			if (!report.getType().equals(ReportType.SQL))
 				jobItemDTO.setConditional(false);
 
-			if (report.getType().equals(ReportType.JASPER)) {
-				if (StringUtils.isNull(jobItemDTO.getJobOutputType()))
-					throw new NotNullException(UniqueException.findFieldFromList(JobItemDTO.class, "jobOutputType"));
-
-				if (jobItemDTO.getJobOutputType().equals(JobOutputType.INLINE))
-					throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "wrongOutputType",
-							jobItemDTO.getJobType());
-			} else {
+			if (report.getType().equals(ReportType.JSON) || report.getType().equals(ReportType.JASPER))
 				jobItemDTO.setExportType(null);
-			}
 
 			if (report.getType().equals(ReportType.EXECUTE)) {
 				if (!jobItemDTO.getJobType().equals(JobType.EXECUTE)) {
@@ -266,6 +261,10 @@ public class JobItemUpdate implements ExecuteQuery<JobItemDTO> {
 			if (StringUtils.isNull(jobItemDTO.getJobOutputType()))
 				throw new NotNullException(UniqueException.findFieldFromList(JobItemDTO.class, "jobOutputType"));
 
+			if (report.getType().equals(ReportType.JASPER)
+					&& jobItemDTO.getJobOutputType().equals(JobOutputType.INLINE))
+				throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "wrongOutputType", null);
+
 			if (StringUtils.isNull(jobItemDTO.getReceive()))
 				throw new NotNullException(UniqueException.findFieldFromList(JobItemDTO.class, "receive"));
 
@@ -274,7 +273,8 @@ public class JobItemUpdate implements ExecuteQuery<JobItemDTO> {
 					throw new NotNullException(UniqueException.findFieldFromList(JobItemDTO.class, "fileName"));
 
 				if (StringUtils.notNull(report)) {
-					if ((!report.getType().equals(ReportType.JASPER)) && StringUtils.isNull(jobItemDTO.getExportType()))
+					if ((!(report.getType().equals(ReportType.JASPER) || report.getType().equals(ReportType.JSON)))
+							&& StringUtils.isNull(jobItemDTO.getExportType()))
 						throw new NotNullException(UniqueException.findFieldFromList(JobItemDTO.class, "exportType"));
 				}
 

@@ -36,7 +36,7 @@ public class JobController {
 	@Path(ApiRoute.jobList)
 	@Produces(MediaType.APPLICATION_JSON)
 	@GET
-	@Operation(summary = "List jobs", description = "Returns every job of the schedule the current user may see, all at once and without paging. One job is one row: name (the name it stands under in the schedule), active (whether it has a trigger), previousFire and nextFire (when it last ran and when it runs next, by the schedule), status, lastEndDate and errorText (from the last run that was written down), jobId and reportId. A job that has never run comes back without a status, and one whose report was deleted without a reportId.", responses = {
+	@Operation(summary = "List jobs", description = "Returns every job of the schedule the current user may see, all at once and without paging. One job is one row: name (the name it stands under in the schedule), active (whether it has a trigger), previousFire, status, lastEndDate and errorText (the start, outcome, end and error of the last run written down in job_log, by the schedule, by hand or through a webhook), nextFire (when it runs next, by the schedule; empty for a job that is switched off), jobId and reportId. A job that has never run comes back without a status, and one whose report was deleted without a reportId.", responses = {
 			@ApiResponse(responseCode = "200", description = "Jobs of the schedule", content = @Content(mediaType = MediaType.APPLICATION_JSON, array = @ArraySchema(schema = @Schema(implementation = JobListDTO.class)))),
 			@ApiResponse(responseCode = "401", description = "No valid session", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))) })
 	public Response listJob() {

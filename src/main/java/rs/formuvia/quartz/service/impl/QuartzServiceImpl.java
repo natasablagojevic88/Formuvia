@@ -78,7 +78,7 @@ public class QuartzServiceImpl implements QuartzService {
 
 	private void loadReportJob() {
 		for (JobItemDTO jobItem : StaticData.jobItems) {
-			JobItemUpdate.loadJob(jobItem);
+			JobItemUpdate.loadJob(jobItem,false);
 		}
 
 	}
