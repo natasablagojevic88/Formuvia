@@ -4,15 +4,15 @@ import java.util.UUID;
 
 import rs.formuvia.database.utils.DatabaseParameter;
 import rs.formuvia.database.utils.DatabaseTable;
-import rs.formuvia.quartz.dto.JobItemWebhookDTO;
+import rs.formuvia.quartz.dto.WebhookDTO;
 
 public interface WebhookService {
 
-	DatabaseTable<JobItemWebhookDTO> getWebhookTable(DatabaseParameter databaseParameter, UUID jobId);
+	DatabaseTable<WebhookDTO> getWebhookTable(DatabaseParameter databaseParameter, UUID jobId, UUID processId);
 
 	String getRandomToken();
 
-	JobItemWebhookDTO getUpdate(JobItemWebhookDTO itemWebhookDTO);
+	WebhookDTO getUpdate(WebhookDTO itemWebhookDTO, Boolean isJob, Boolean isProcess);
 
 	void getDelete(UUID id);
 

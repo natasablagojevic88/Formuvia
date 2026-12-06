@@ -14,24 +14,35 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import rs.formuvia.bpm.entity.BpmModel;
 
 @Setter
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "job_item_webhook")
-public class JobItemWebhook {
+@Table(name = "webhook")
+public class Webhook {
 
 	@Id
 	private UUID id;
 
-	@JoinColumn(nullable = false, foreignKey = @ForeignKey(name = "fk_job_item_webhook_job"))
+	@JoinColumn(foreignKey = @ForeignKey(name = "fk_job_item_webhook_job"))
 	@ManyToOne(cascade = CascadeType.REMOVE)
 	private JobItem job;
 
+	@JoinColumn(foreignKey = @ForeignKey(name = "fk_job_item_webhook_process"))
+	@ManyToOne(cascade = CascadeType.REMOVE)
+	private BpmModel process;
+
 	@Column(name = "bearer_token", nullable = false)
 	private String bearerToken;
+
+	@Column(name = "use_certificate", nullable = false)
+	private Boolean useCertificate;
+
+	@Column(name = "ceritficate", columnDefinition = "text")
+	private String certificate;
 
 	@Column
 	private String description;

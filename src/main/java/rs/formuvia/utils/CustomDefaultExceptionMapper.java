@@ -25,6 +25,7 @@ import rs.formuvia.exceptions.MinimumException;
 import rs.formuvia.exceptions.NotNullException;
 import rs.formuvia.exceptions.UnAuthorizedException;
 import rs.formuvia.exceptions.UniqueException;
+import rs.formuvia.exceptions.WebhookUnauthorizeException;
 import rs.formuvia.exceptions.WrongLoginException;
 
 @Provider
@@ -84,6 +85,10 @@ public class CustomDefaultExceptionMapper implements ExceptionMapper<Throwable> 
 
 		if (lastException.getClass().equals(PSQLException.class)) {
 			return toPSQLException((PSQLException) lastException);
+		}
+
+		if (lastException.getClass().equals(WebhookUnauthorizeException.class)) {
+			return toWebhookUnauthorizeException((WebhookUnauthorizeException) lastException);
 		}
 
 		ErrorDetail errorDetail = new ErrorDetail();
@@ -156,6 +161,15 @@ public class CustomDefaultExceptionMapper implements ExceptionMapper<Throwable> 
 		String message = this.resourceBundleService.getText(commonException.getInMessage());
 		if (StringUtils.notNull(commonException.getInObject()))
 			message += ": " + commonException.getInObject();
+		errorDetail.setMessage(message);
+		return Response.status(errorDetail.getStatus()).type(MediaType.APPLICATION_JSON).entity(errorDetail).build();
+	}
+
+	private Response toWebhookUnauthorizeException(WebhookUnauthorizeException webhookUnauthorizeException) {
+		this.logger.error(webhookUnauthorizeException.getMessage(), webhookUnauthorizeException);
+		ErrorDetail errorDetail = new ErrorDetail();
+		errorDetail.setStatus(HttpURLConnection.HTTP_UNAUTHORIZED);
+		String message = this.resourceBundleService.getText(webhookUnauthorizeException.getMessage());
 		errorDetail.setMessage(message);
 		return Response.status(errorDetail.getStatus()).type(MediaType.APPLICATION_JSON).entity(errorDetail).build();
 	}

@@ -36,7 +36,7 @@ import rs.formuvia.model.dto.ModelProcedureDTO;
 import rs.formuvia.model.dto.ModelTriggerDTO;
 import rs.formuvia.model.utils.UpdateColumnModel;
 import rs.formuvia.quartz.dto.JobItemDTO;
-import rs.formuvia.quartz.dto.JobItemWebhookDTO;
+import rs.formuvia.quartz.dto.WebhookDTO;
 import rs.formuvia.report.dto.ReportDTO;
 import rs.formuvia.report.dto.ReportGroupDTO;
 import rs.formuvia.report.dto.ReportParameterDTO;
@@ -113,13 +113,13 @@ public class DatabaseListenJob implements Job {
 							break;
 						case listen_job_item:
 							StaticData.jobItems = this.databaseService.findAll(null, JobItemDTO.class);
-							StaticData.webhooks = this.databaseService.findAll(null, JobItemWebhookDTO.class);
+							StaticData.webhooks = this.databaseService.findAll(null, WebhookDTO.class);
 							break;
 						case listen_smtp:
 							StaticData.smtps = this.databaseService.findAll(null, SmtpDTO.class);
 							break;
-						case listen_job_item_webhook:
-							StaticData.webhooks = this.databaseService.findAll(null, JobItemWebhookDTO.class);
+						case listen_webhook:
+							StaticData.webhooks = this.databaseService.findAll(null, WebhookDTO.class);
 							break;
 						case listen_bpm_group:
 							StaticData.bpmGroups = this.databaseService.findAll(null, BpmGroupDTO.class);

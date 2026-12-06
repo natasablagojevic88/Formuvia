@@ -2,8 +2,7 @@ package rs.formuvia.quartz.dto;
 
 import java.util.UUID;
 
-import com.drew.lang.annotations.NotNull;
-
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -11,7 +10,7 @@ import lombok.Setter;
 import rs.formuvia.database.annotations.EntityClass;
 import rs.formuvia.database.annotations.HideInTable;
 import rs.formuvia.database.annotations.InitSort;
-import rs.formuvia.quartz.entity.JobItemWebhook;
+import rs.formuvia.quartz.entity.Webhook;
 import rs.formuvia.utils.ApiRoute;
 import rs.formuvia.utils.RoleList;
 
@@ -19,13 +18,12 @@ import rs.formuvia.utils.RoleList;
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
-@EntityClass(value = JobItemWebhook.class, roles = RoleList.ADMIN, saveUrl = ApiRoute.webhook)
-public class JobItemWebhookDTO {
+@EntityClass(value = Webhook.class, roles = RoleList.ADMIN, saveUrl = ApiRoute.webhookJob)
+public class WebhookDTO {
 
 	@HideInTable
 	private UUID id;
 
-	@NotNull
 	@HideInTable
 	private UUID jobId;
 
@@ -35,8 +33,16 @@ public class JobItemWebhookDTO {
 	@HideInTable
 	private UUID jobModelId;
 
+	@HideInTable
+	private UUID processId;
+
 	@InitSort
 	private String bearerToken;
+
+	@NotNull
+	private Boolean useCertificate;
+
+	private String certificate;
 
 	private String description;
 

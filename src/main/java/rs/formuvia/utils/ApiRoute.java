@@ -86,8 +86,8 @@ public class ApiRoute {
 	public static final String reportJob = "/report/job";
 	public static final String reportJobId = "/report/job/{id}";
 
-	public static final String webhookList = "/webhook/table/{jobId}";
-	public static final String webhook = "/webhook";
+	public static final String webhookListJobs = "/webhook/table/jobs/{jobId}";
+	public static final String webhookJob = "/webhook/job";
 	public static final String webhookId = "/webhook/{id}";
 
 	public static final String webhookExecute = "/execute/webhook/{id}";

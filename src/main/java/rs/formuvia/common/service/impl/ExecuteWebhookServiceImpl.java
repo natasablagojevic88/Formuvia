@@ -1,5 +1,11 @@
 package rs.formuvia.common.service.impl;
 
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.cert.CertificateEncodingException;
+import java.security.cert.X509Certificate;
+import java.util.Base64;
 import java.util.UUID;
 
 import org.jvnet.hk2.annotations.Service;
@@ -9,8 +15,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Context;
 import rs.formuvia.common.service.ExecuteWebhookService;
-import rs.formuvia.exceptions.UnAuthorizedException;
-import rs.formuvia.quartz.dto.JobItemWebhookDTO;
+import rs.formuvia.exceptions.CommonException;
+import rs.formuvia.exceptions.WebhookUnauthorizeException;
+import rs.formuvia.quartz.dto.WebhookDTO;
 import rs.formuvia.quartz.jobs.ReportJob;
 import rs.formuvia.utils.StaticData;
 import rs.formuvia.utils.StringUtils;
@@ -21,31 +28,62 @@ public class ExecuteWebhookServiceImpl implements ExecuteWebhookService {
 	@Context
 	private HttpServletRequest httpServletRequest;
 
-	private final String authHeader = "Authorization";
-	private final String authHeaderPrefix = "Bearer ";
+	private final String AUTH_HEADER = "Authorization";
+	private final String AUTH_HEADER_PREFIX = "Bearer ";
+	private final String WEBHOOK_HEADER_CERT = "webhook.cert.header";
+	private final String CERT_ATTRIBUTE = "jakarta.servlet.request.X509Certificate";
 
 	@Override
 	public void getExecute(UUID id) {
-		JobItemWebhookDTO jobItemWebhookDTO = StaticData.webhooks.stream().filter(a -> a.getId().equals(id)).findFirst()
-				.get();
+		WebhookDTO jobItemWebhookDTO = StaticData.webhooks.stream().filter(a -> a.getId().equals(id)).findFirst().get();
 
-		if (!StringUtils.hasText(this.httpServletRequest.getHeader(authHeader)))
-			throw new UnAuthorizedException();
+		WebhookDTO webhook = StaticData.webhooks.stream().filter(a -> a.getId().equals(id)).findFirst()
+				.orElseThrow(WebhookUnauthorizeException::new);
 
-		if (!this.httpServletRequest.getHeader(authHeader).startsWith(authHeaderPrefix))
-			throw new UnAuthorizedException();
+		String authorization = this.httpServletRequest.getHeader(AUTH_HEADER);
+		if (!StringUtils.hasText(authorization) || !authorization.startsWith(AUTH_HEADER_PREFIX))
+			throw new WebhookUnauthorizeException();
 
-		if (!this.httpServletRequest.getHeader(authHeader).substring(authHeaderPrefix.length())
-				.equals(jobItemWebhookDTO.getBearerToken()))
-			throw new UnAuthorizedException();
+		if (!same(authorization.substring(AUTH_HEADER_PREFIX.length()), webhook.getBearerToken()))
+			throw new WebhookUnauthorizeException();
 
-		ReportJob reportJob = new ReportJob(jobItemWebhookDTO.getJobId(), jobItemWebhookDTO.getJobReportId(),
-				jobItemWebhookDTO.getJobModelId());
-		try {
-			reportJob.execute(null);
-		} catch (JobExecutionException e) {
-			throw new WebApplicationException(e);
+		if (Boolean.TRUE.equals(webhook.getUseCertificate()) && !same(callerCertificate(), webhook.getCertificate()))
+			throw new WebhookUnauthorizeException();
+
+		if (StringUtils.notNull(jobItemWebhookDTO.getJobId())) {
+			ReportJob reportJob = new ReportJob(jobItemWebhookDTO.getJobId(), jobItemWebhookDTO.getJobReportId(),
+					jobItemWebhookDTO.getJobModelId());
+			try {
+				reportJob.execute(null);
+			} catch (JobExecutionException e) {
+				throw new WebApplicationException(e);
+			}
 		}
+
+	}
+
+	private String callerCertificate() {
+		try {
+			String header = StaticData.appProperties.getProperty(WEBHOOK_HEADER_CERT).trim();
+			String value = header.isEmpty() ? null : this.httpServletRequest.getHeader(header);
+			if (StringUtils.hasText(value)) {
+				String text = URLDecoder.decode(value.replace("+", "%2B"), StandardCharsets.UTF_8);
+				return WebhookServiceImpl.readCertificate(text.split(",")[0]);
+			}
+
+			X509Certificate[] chain = (X509Certificate[]) this.httpServletRequest.getAttribute(CERT_ATTRIBUTE);
+			if (chain == null || chain.length == 0)
+				return null;
+			return WebhookServiceImpl.readCertificate(Base64.getEncoder().encodeToString(chain[0].getEncoded()));
+		} catch (CommonException | CertificateEncodingException | IllegalArgumentException e) {
+			return null;
+		}
+	}
+
+	private static boolean same(String a, String b) {
+		if (a == null || b == null)
+			return false;
+		return MessageDigest.isEqual(a.getBytes(StandardCharsets.UTF_8), b.getBytes(StandardCharsets.UTF_8));
 	}
 
 }
