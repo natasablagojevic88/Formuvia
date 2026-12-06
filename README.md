@@ -31,7 +31,7 @@ The web client lives in a separate repository: **[FormuviaFront](https://github.
 - Database schema is created and updated automatically on startup – no manual migrations
 - Scheduled jobs (Quartz): the jobs of the application itself - listening to the database, checking that connection and cleaning up expired sessions - and the jobs a report is given through the application (`job_item`, `job_cron`). A job of a report says what is to be done with it (send it by mail through one of the mail servers, write it into a file on the server as Excel or CSV, or only run it) and when: for every unit of time - minutes, hours, day of the month, month, day of the week, year - either any value, a step (`*/n`) or a list of values, out of which the server builds the cron expression of the trigger. A job is kept in the database of the scheduler (`quartz.database.start`), so it stands there after a restart as well; a job that is switched off is unscheduled without being deleted, a deleted one is taken out of the scheduler together with its row, and the name of a job cannot be changed, because the scheduler holds the job under it. When such a job fires the server does the work itself: it sends the report by mail - in the mail itself as an HTML table, or along with it as a CSV, an Excel file or a Jasper PDF - writes that file into the folder of the job, or only runs the report over the data. Every run is written down (`job_log`) with its outcome and, if it failed, the error, which is also sent to the address for errors the job carries, through the mail server of that job - so a job that carries such an address needs a mail server as well, whatever else it does. The jobs of the scheduler are read back through `/api/job/list` and `/api/job/{id}`, each with the start, outcome and end of its last run, read from `job_log` (so a run by hand counts, and it stays after a restart), and the next run from the trigger, `/api/job/logs/{id}` gives the runs of one job as a paged table, and `/api/job/execute/{id}` runs one of them at once, beside its timetable; a job is shown only to a user holding the role it is tied to, and a job without a role to the admin role alone
 - Import from a folder: a table straight under a menu can be given import jobs (`job_item.model`, job type `IMPORT_FILE`) through `/api/model/job/table/{modelId}` and `/api/model/job`, for the admin role alone; a subtable is refused, because a file cannot say which record its rows belong to. When such a job fires, the server takes every `.xlsx` file in the folder of the job (`file_path`) - or only those whose name begins with `file_name`, when it is set - and imports each one as a whole, the same way as the entry template is imported by hand. A file that went in is moved into `backup` inside that folder, a file that did not into `error`, and both folders are made by the server, so the user Tomcat runs as needs to read the folder and write into it. A run that left a file in `error` is written down as failed, with the names of those files. The rows are written without checking the roles of the table, since only the admin makes such a job
-- Webhook of a job: a job of a report, or an import job of a table, can also be run from outside the application (table `webhook`). A key is made for a job, as many as needed, each one 32 random bytes written down in Base64 and kept as it was made; the caller sends `POST /api/execute/webhook/{id}`, where the identifier is the one of the key, and proves itself with `Authorization: Bearer <key>`. This is the only route that is reached without a session, so it is in `apiNonAuthorized`. The server does the same work as when the schedule fires that job and writes the run down in `job_log`; the answer comes back when the job is over. A key that is taken away stops working, while the others keep going, and a key runs the job even when the job is switched off, because that only concerns the trigger. A key can carry the certificate of the calling server (`use_certificate`): it is sent as PEM or Base64, read with `CertificateFactory` as one X.509 certificate valid today - a private key, more than one certificate or an expired one is refused - and kept as Base64 of its DER bytes. The keys of a job are read, made and taken away through `/api/webhook/table/jobs/{jobId}`, `/api/webhook/job` and `/api/webhook/{id}`, all three for the admin role alone
+- Webhook of a job: a job of a report, or an import job of a table, can also be run from outside the application (table `webhook`). A key is made for a job, as many as needed, each one 32 random bytes written down in Base64 and kept as it was made; the caller sends `POST /api/execute/webhook/{id}`, where the identifier is the one of the key, and proves itself with `Authorization: Bearer <key>`. This is the only route that is reached without a session, so it is in `apiNonAuthorized`. The server does the same work as when the schedule fires that job and writes the run down in `job_log`; the answer comes back when the job is over. A key that is taken away stops working, while the others keep going, and a key runs the job even when the job is switched off, because that only concerns the trigger. A key can carry the certificate of the calling server (`use_certificate`): it is sent as PEM or Base64, read with `CertificateFactory` as one X.509 certificate valid today - a private key, more than one certificate or an expired one is refused - and kept as Base64 of its DER bytes. Such a key is let through only when the call comes with that same certificate, proved with its private key in the TLS handshake; keys without a certificate do not look at it. Every refusal - an unknown key, a wrong key, a missing or another certificate - is the same 401 with the same message, and it leaves the session of a logged-in user alone (see [Webhook calls with a certificate](#webhook-calls-with-a-certificate)). The keys of a job are read, made and taken away through `/api/webhook/table/jobs/{jobId}`, `/api/webhook/job` and `/api/webhook/{id}`, all three for the admin role alone
 - OpenAPI / Swagger UI documentation
 
 ## Requirements
@@ -91,6 +91,7 @@ Most important settings:
 | `cookie.same.site` | `Strict`, `Lax` or `None` | `Strict` |
 | `cookie.access.token.duration.minutes` | Access token lifetime | `10` |
 | `cookie.refresh.token.duration.minutes` | Session lifetime | `10080` (7 days) |
+| `webhook.cert.header` | Header in which the proxy in front of Tomcat passes the client certificate of a webhook call; empty = no header is trusted and only a handshake done by Tomcat itself counts (see [Webhook calls with a certificate](#webhook-calls-with-a-certificate)) | `X-Forwarded-Tls-Client-Cert` |
 | `forward.ip-adress.header` | Header with the client IP when behind a reverse proxy | `X-Real-IP` |
 | `files.path` | Folder where uploaded files are stored; `${user.home}` is replaced with the home of the user running the server | `${user.home}/.formuvia-files` |
 | `test.mail.subject.text` | Subject of the test mail sent from *Administration / Mail servers* | `Formuvia - mail working` |
@@ -157,6 +158,73 @@ Copy `Formuvia.war` to Tomcat's `webapps/` directory and start Tomcat. The appli
 - OpenAPI spec of one module: `http://localhost:8080/Formuvia/api/openapi-module.json?module=report`
 
 The picker in the header of Swagger UI holds the whole application (*All*) and one definition per module; the modules are read from the packages of the controllers, so a new module appears there by itself. Each tag is therefore named after what it holds alone (`Reports`, `Columns`), without the module in front of it, while the schemas carry it (`Report.ReportDTO`) because the whole application in one document would otherwise have two schemas of the same name. The document is written out sorted, so each module stands together.
+
+### Webhook calls with a certificate
+
+A webhook key may carry the certificate of the server that calls it. The caller then sends its certificate and private key along (`curl --cert client.crt --key client.key ...`), which works only over **https**: on plain http curl leaves them out. The client certificate is asked for in the TLS handshake, before the path of the request is known, so whatever terminates TLS asks for it on the whole host, and the server checks it only on `/api/execute/webhook/{id}` and only for a key that carries one. Asking must therefore be **optional** - a caller without a certificate, and every user of the web client, goes on as before - and the issuer is not checked, because the server compares the exact certificate kept on the key.
+
+The server looks for the certificate first in the header named in `webhook.cert.header`, then in the certificate Tomcat holds when it did the handshake itself (`jakarta.servlet.request.X509Certificate`). The header is taken as it is sent by the proxies: PEM or bare Base64, escaped as in a URL, a chain joined with commas (the first one is the caller's own). Anything that is not one certificate valid today counts as no certificate.
+
+**The header can be forged by anyone who reaches Tomcat with it.** Whoever has the public certificate of a key (it is not a secret) could put it into that header without having the private key. A header is safe only when the proxy in front of Tomcat throws away the one the caller sent and writes its own, on **every** host and route that reaches the application, and Tomcat cannot be reached around the proxy (in Kubernetes: a `ClusterIP` service). Without a proxy, set `webhook.cert.header=` (empty).
+
+| Setup | `webhook.cert.header` | The proxy |
+|---|---|---|
+| Traefik | not set, or `X-Forwarded-Tls-Client-Cert` | `TLSOption` with `RequestClientCert`, a `headers` middleware that removes `X-Forwarded-Tls-Client-Cert`, then `passTLSClientCert` |
+| nginx | the header set with `proxy_set_header`, e.g. `X-Client-Cert` | `ssl_verify_client optional_no_ca;` and `proxy_set_header X-Client-Cert $ssl_client_escaped_cert;` (this overwrites what the caller sent) |
+| ingress-nginx | `ssl-client-cert` | `auth-tls-verify-client: optional_no_ca` and `auth-tls-pass-certificate-to-upstream: "true"` |
+| Tomcat on its own | empty | an HTTPS `<Connector>` with `<SSLHostConfig certificateVerification="optionalNoCA">` |
+
+Traefik on Kubernetes (k3s), in the namespace of the application:
+
+```yaml
+apiVersion: traefik.io/v1alpha1
+kind: TLSOption
+metadata:
+  name: client-cert
+  namespace: formuvia
+spec:
+  minVersion: VersionTLS12
+  clientAuth:
+    clientAuthType: RequestClientCert   # asks, does not require, does not check the issuer
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: strip-client-cert
+  namespace: formuvia
+spec:
+  headers:
+    customRequestHeaders:
+      X-Forwarded-Tls-Client-Cert: ""   # an empty value removes the header the caller sent
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: pass-client-cert
+  namespace: formuvia
+spec:
+  passTLSClientCert:
+    pem: true
+```
+
+and on the Ingress of the application, with the removing middleware **before** the one that writes the certificate:
+
+```yaml
+metadata:
+  annotations:
+    traefik.ingress.kubernetes.io/router.tls.options: formuvia-client-cert@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: formuvia-strip-client-cert@kubernetescrd,formuvia-pass-client-cert@kubernetescrd
+```
+
+(`<namespace>-<name>@kubernetescrd`; the removal can also go into a `headers` middleware the Ingress already has.) Traefik 2.x uses `apiVersion: traefik.containo.us/v1alpha1`.
+
+To check, with a key that carries a certificate and a job that changes nothing: the call with `--cert`/`--key` goes through, and a call that only sends the header with the public certificate must get **401**:
+
+```sh
+curl -s -o /dev/null -w "%{http_code}\n" -X POST \
+     -H "X-Forwarded-Tls-Client-Cert: $(grep -v -- ----- client.crt | tr -d '\r\n')" \
+     -H "Authorization: Bearer <key>" https://app.example.com/Formuvia/api/execute/webhook/<id>
+```
 
 ## First login
 
