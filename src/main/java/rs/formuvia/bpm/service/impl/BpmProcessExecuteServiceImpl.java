@@ -83,7 +83,7 @@ public class BpmProcessExecuteServiceImpl implements BpmProcessExecuteService {
 
 	@Override
 	public void executeProcess(UUID processModelId, UUID dataId) {
-		ExecuteProcess executeProcess = new ExecuteProcess(httpServletRequest, processModelId, dataId);
+		ExecuteProcess executeProcess = new ExecuteProcess(httpServletRequest, processModelId, dataId, true);
 		this.databaseService.executeQuery(executeProcess);
 	}
 

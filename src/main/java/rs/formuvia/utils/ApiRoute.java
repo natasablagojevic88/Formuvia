@@ -87,10 +87,13 @@ public class ApiRoute {
 	public static final String reportJobId = "/report/job/{id}";
 
 	public static final String webhookListJobs = "/webhook/table/jobs/{jobId}";
+	public static final String webhookListProcesses = "/webhook/table/processes/{processId}";
 	public static final String webhookJob = "/webhook/job";
+	public static final String webhookProcess = "/webhook/process";
 	public static final String webhookId = "/webhook/{id}";
 
 	public static final String webhookExecute = "/execute/webhook/{id}";
+	public static final String webhookExecuteProcesses = "/execute/webhook/processes/{id}/{dataId}";
 
 	public static final String reportPreview = "/report/preview/{reportId}";
 	public static final String reportPreviewTable = "/report/preview/{reportId}/table";

@@ -101,7 +101,7 @@ public class ModelPreviewServiceImpl implements ModelPreviewService {
 
 	@Override
 	public LinkedHashMap<String, Object> getRow(UUID modelId, UUID id) {
-		ObjectRow objectRow = new ObjectRow(httpServletRequest, id, modelId);
+		ObjectRow objectRow = new ObjectRow(httpServletRequest, id, modelId, true);
 		return this.databaseService.executeQuery(objectRow);
 	}
 

@@ -30,12 +30,15 @@ import rs.formuvia.quartz.dto.WebhookDTO;
 import rs.formuvia.utils.StaticData;
 
 /**
- * Who may call a webhook (ExecuteWebhookServiceImpl.getExecute): the Bearer key of the webhook and, for a key that
- * carries a certificate, that same certificate. Behind a proxy it comes in the header named in webhook.cert.header
- * (Traefik: bare Base64, escaped as in a URL, a chain joined with commas; nginx: PEM, escaped); when Tomcat does
- * TLS itself, in the request attribute. Every refusal is the same WebhookUnauthorizeException, so the caller is not
- * told what was wrong. The keys here have no job, so nothing runs when a call is let through. The certificates are
- * the made-up ones from src/test/resources/certificates.
+ * Who may call a webhook (ExecuteWebhookServiceImpl.getExecute): the Bearer key
+ * of the webhook and, for a key that carries a certificate, that same
+ * certificate. Behind a proxy it comes in the header named in
+ * webhook.cert.header (Traefik: bare Base64, escaped as in a URL, a chain
+ * joined with commas; nginx: PEM, escaped); when Tomcat does TLS itself, in the
+ * request attribute. Every refusal is the same WebhookUnauthorizeException, so
+ * the caller is not told what was wrong. The keys here have no job, so nothing
+ * runs when a call is let through. The certificates are the made-up ones from
+ * src/test/resources/certificates.
  */
 class ExecuteWebhookServiceImplTest {
 
@@ -84,14 +87,18 @@ class ExecuteWebhookServiceImplTest {
 		}
 	}
 
-	/** The Base64 between the BEGIN and END lines: what the key keeps, and what Traefik sends before escaping. */
+	/**
+	 * The Base64 between the BEGIN and END lines: what the key keeps, and what
+	 * Traefik sends before escaping.
+	 */
 	private static String body(String pem) {
 		return pem.replaceAll("-----(BEGIN|END) CERTIFICATE-----", "").replaceAll("\\s", "");
 	}
 
 	/**
-	 * Escaped the way the proxies do it: every byte that is not a letter, a digit or one of "-_.~" as %XX, a space
-	 * as %20 (URLEncoder writes it as "+", which would be read back as a letter of Base64).
+	 * Escaped the way the proxies do it: every byte that is not a letter, a digit
+	 * or one of "-_.~" as %XX, a space as %20 (URLEncoder writes it as "+", which
+	 * would be read back as a letter of Base64).
 	 */
 	private static String escaped(String text) {
 		return URLEncoder.encode(text, StandardCharsets.UTF_8).replace("+", "%20");
@@ -116,11 +123,11 @@ class ExecuteWebhookServiceImplTest {
 	}
 
 	private void let(UUID id) {
-		assertDoesNotThrow(() -> service.getExecute(id));
+		assertDoesNotThrow(() -> service.getExecute(id, null));
 	}
 
 	private void refuse(UUID id) {
-		assertThrows(WebhookUnauthorizeException.class, () -> service.getExecute(id));
+		assertThrows(WebhookUnauthorizeException.class, () -> service.getExecute(id, null));
 	}
 
 	@Test
@@ -163,7 +170,8 @@ class ExecuteWebhookServiceImplTest {
 		header(TRAEFIK, escaped(kept));
 		let(id);
 
-		// a chain: the certificates are joined with commas (%2C) and the caller's own is the first
+		// a chain: the certificates are joined with commas (%2C) and the caller's own
+		// is the first
 		header(TRAEFIK, escaped(kept + "," + body(pem("other"))));
 		let(id);
 	}
@@ -235,7 +243,8 @@ class ExecuteWebhookServiceImplTest {
 
 	@Test
 	void anEmptyHeaderNameTrustsNoHeaderOnlyTheHandshake() throws Exception {
-		// Tomcat on its own, without a proxy that throws away what the caller writes into the header
+		// Tomcat on its own, without a proxy that throws away what the caller writes
+		// into the header
 		StaticData.appProperties.setProperty(HEADER_KEY, "");
 		UUID id = webhook(body(pem("valid")));
 		bearer();

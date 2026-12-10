@@ -33,7 +33,20 @@ public class ExecuteWebhookController {
 			@ApiResponse(responseCode = "400", description = "The job did not go through", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))) })
 	public Response getExecuteWebhook(
 			@Parameter(description = "Identifier of the webhook key, as it stands in the address the user copied", required = true) @PathParam("id") UUID id) {
-		executeWebhookService.getExecute(id);
+		executeWebhookService.getExecute(id, null);
+		return Response.noContent().build();
+	}
+
+	@Path(ApiRoute.webhookExecuteProcesses)
+	@POST
+	@Operation(summary = "Start a process on a record by its webhook key", description = "Starts the process the key belongs to on one record of the table of that process, the same as starting it from the row in the application, but without a session: the key goes in the header, as 'Authorization: Bearer <key>', and a key that carries a certificate also needs the call to come with that certificate (see the call of a job). The record is named by its identifier in the path. The roles of the table are not checked, because no user is logged in; the key itself is the permission. Steps, mails and notifications follow as they do for a process started in the application. The request carries no body, and nothing is returned. A key of a job called on this address runs its job, and the identifier of the record is not used.", responses = {
+			@ApiResponse(responseCode = "204", description = "The process was started"),
+			@ApiResponse(responseCode = "401", description = "No webhook with that identifier, the Authorization header is missing or is not a Bearer header, the key is not the key of this webhook, or the key carries a certificate and the call did not come with it. The answer is the same in every case", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
+			@ApiResponse(responseCode = "400", description = "No record with that identifier in the table of the process, the process is already running on that record, or a step of the process refused to go on", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))) })
+	public Response getExecuteWebhookProcesses(
+			@Parameter(description = "Identifier of the webhook key, as it stands in the address the user copied", required = true) @PathParam("id") UUID id,
+			@Parameter(description = "Identifier of the record of the table the process is started on", required = true) @PathParam("dataId") UUID dataId) {
+		executeWebhookService.getExecute(id, dataId);
 		return Response.noContent().build();
 	}
 }

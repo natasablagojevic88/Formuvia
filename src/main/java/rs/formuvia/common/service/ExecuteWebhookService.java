@@ -4,5 +4,5 @@ import java.util.UUID;
 
 public interface ExecuteWebhookService {
 
-	void getExecute(UUID id);
+	void getExecute(UUID id, UUID dataId);
 }

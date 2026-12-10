@@ -56,7 +56,7 @@ public class BpmAnswerTask implements ExecuteQuery<Void> {
 			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "noForewardUserChoosed", null);
 
 		ObjectRow objectRow = new ObjectRow(httpServletRequest, bpmProcessExecuteItem.getProcessExecute().getDataId(),
-				bpmProcessExecuteItem.getBpmItem().getBpmModel().getModel().getId());
+				bpmProcessExecuteItem.getBpmItem().getBpmModel().getModel().getId(), false);
 		LinkedHashMap<String, Object> currentRow = this.databaseService.executeQuery(objectRow, connection);
 
 		if (!taskUserResponseDTO.getStatus().equals(BpmResponseStatus.FORWARD)) {

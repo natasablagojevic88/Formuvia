@@ -22,14 +22,16 @@ public class ObjectRow implements ExecuteQuery<LinkedHashMap<String, Object>> {
 	private final HttpServletRequest httpServletRequest;
 	private final UUID id;
 	private final UUID modelId;
+	private final Boolean checkRole;
 
 	private ResourceBundleService resourceBundleService;
 	private CommonService commonService;
 
-	public ObjectRow(HttpServletRequest httpServletRequest, UUID id, UUID modelId) {
+	public ObjectRow(HttpServletRequest httpServletRequest, UUID id, UUID modelId, Boolean checkRole) {
 		this.httpServletRequest = httpServletRequest;
 		this.id = id;
 		this.modelId = modelId;
+		this.checkRole = checkRole;
 		this.resourceBundleService = new ResourceBundleServiceImpl(this.httpServletRequest);
 		this.commonService = new CommonServiceImpl(this.httpServletRequest);
 	}
@@ -37,7 +39,8 @@ public class ObjectRow implements ExecuteQuery<LinkedHashMap<String, Object>> {
 	@Override
 	public LinkedHashMap<String, Object> execute(Connection connection) throws Exception {
 		ModelDTO modelDTO = ModelPreviewServiceImpl.findModel(modelId);
-		this.commonService.checkRole(modelDTO.getPreviewRoleCode());
+		if (this.checkRole)
+			this.commonService.checkRole(modelDTO.getPreviewRoleCode());
 		LinkedHashMap<String, Object> object = CreateForm.findObjectById(id, modelDTO, connection,
 				resourceBundleService);
 		for (ModelColumnDTO modelColumnDTO : StaticData.modelColumns.stream()

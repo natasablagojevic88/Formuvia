@@ -63,6 +63,7 @@ public class ExecuteProcess implements ExecuteQuery<Void> {
 	private final HttpServletRequest httpServletRequest;
 	private final UUID processModelId;
 	private final UUID dataId;
+	private final Boolean checkRole;
 	private final static String MESSAGE_DELIMITER = "#";
 	private final static String NEW_TASK_TITLE = "newTaskTitle";
 	private final static String NEW_TASK_BODY = "newTaskBody";
@@ -75,10 +76,11 @@ public class ExecuteProcess implements ExecuteQuery<Void> {
 	private static SendMailService sendMailService = new SendMailServiceImpl();
 	private static ResourceBundleService resourceBundleService = new ResourceBundleServiceImpl();
 
-	public ExecuteProcess(HttpServletRequest httpServletRequest, UUID processModelId, UUID dataId) {
+	public ExecuteProcess(HttpServletRequest httpServletRequest, UUID processModelId, UUID dataId, Boolean checkRole) {
 		this.httpServletRequest = httpServletRequest;
 		this.processModelId = processModelId;
 		this.dataId = dataId;
+		this.checkRole = checkRole;
 		this.commonService = new CommonServiceImpl(this.httpServletRequest);
 	}
 
@@ -86,7 +88,9 @@ public class ExecuteProcess implements ExecuteQuery<Void> {
 	public Void execute(Connection connection) throws Exception {
 		BpmModelDTO bpmModelDTO = findBpmModelDTO(processModelId);
 		ModelDTO modelDTO = ModelPreviewServiceImpl.findModel(bpmModelDTO.getModelId());
-		commonService.checkRole(modelDTO.getUpdateRoleCode());
+
+		if (checkRole)
+			commonService.checkRole(modelDTO.getUpdateRoleCode());
 
 		if (StringUtils.notNull(bpmModelDTO.getId())
 				&& ExecuteProcess.processRunning(bpmModelDTO.getId(), dataId, null, connection))
@@ -136,7 +140,7 @@ public class ExecuteProcess implements ExecuteQuery<Void> {
 
 	private static LinkedHashMap<String, Object> getObject(HttpServletRequest httpServletRequest, UUID dataid,
 			UUID modelId, Connection connection) {
-		return databaseService.executeQuery(new ObjectRow(httpServletRequest, dataid, modelId), connection);
+		return databaseService.executeQuery(new ObjectRow(httpServletRequest, dataid, modelId, false), connection);
 	}
 
 	public static void endProcess(UUID procesId, Connection connection, Boolean executeProcedure) {

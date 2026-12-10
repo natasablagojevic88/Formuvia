@@ -45,9 +45,24 @@ public class WebhookController {
 			@ApiResponse(responseCode = "400", description = "A filter or sort names an unknown field", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
 			@ApiResponse(responseCode = "401", description = "No valid session", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
 			@ApiResponse(responseCode = "403", description = "The user does not have the admin role", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))) })
-	public Response getWebhookTable(DatabaseParameter databaseParameter,
+	public Response getWebhookJobsTable(DatabaseParameter databaseParameter,
 			@Parameter(description = "Identifier of the job whose keys are returned", required = true) @PathParam("jobId") UUID jobId) {
 		return Response.ok(webhookService.getWebhookTable(databaseParameter, jobId, null)).build();
+	}
+
+	@POST
+	@RolesAllowed(RoleList.ADMIN)
+	@Produces(MediaType.APPLICATION_JSON)
+	@Consumes(MediaType.APPLICATION_JSON)
+	@Path(ApiRoute.webhookListProcesses)
+	@Operation(summary = "Keys of a process", description = "Returns a page of the webhook keys of one process, with the same paging, filters and sorting as every table. Each key starts that process on the record named in the call.", responses = {
+			@ApiResponse(responseCode = "200", description = "The page of keys", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = DatabaseTable.class))),
+			@ApiResponse(responseCode = "400", description = "A filter or sort names an unknown field", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
+			@ApiResponse(responseCode = "401", description = "No valid session", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
+			@ApiResponse(responseCode = "403", description = "The user does not have the admin role", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))) })
+	public Response getWebhookProcessesTable(DatabaseParameter databaseParameter,
+			@Parameter(description = "Identifier of the process whose keys are returned", required = true) @PathParam("processId") UUID processId) {
+		return Response.ok(webhookService.getWebhookTable(databaseParameter, null, processId)).build();
 	}
 
 	@POST
@@ -60,8 +75,22 @@ public class WebhookController {
 			@ApiResponse(responseCode = "400", description = "No job with that identifier, or the certificate is missing, is not one valid certificate, or is a private key", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
 			@ApiResponse(responseCode = "401", description = "No valid session", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
 			@ApiResponse(responseCode = "403", description = "The user does not have the admin role", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))) })
-	public Response getUpdate(@Valid WebhookDTO itemWebhookDTO) {
+	public Response getUpdateJob(@Valid WebhookDTO itemWebhookDTO) {
 		return Response.ok(webhookService.getUpdate(itemWebhookDTO, true, false)).build();
+	}
+
+	@POST
+	@RolesAllowed(RoleList.ADMIN)
+	@Produces(MediaType.APPLICATION_JSON)
+	@Consumes(MediaType.APPLICATION_JSON)
+	@Path(ApiRoute.webhookProcess)
+	@Operation(summary = "Make a key of a process or change it", description = "The same as for a job, but the key belongs to the process in processId and starts it on the record named in the call (/execute/webhook/processes/{id}/{dataId}). With an empty id a new key is made: the server makes it itself, the one sent in the request is ignored, and it comes back in the answer. With an id the key stays as it is and the description and the certificate are changed. useCertificate is required: with true the key carries the certificate of the calling server, sent in certificate as PEM or Base64 and read as one X.509 certificate valid today (a private key, more than one certificate or an expired one is refused); it is kept as Base64 of its DER bytes. On a change an empty certificate keeps the one the key has. With false the certificate is dropped.", requestBody = @RequestBody(description = "The key: processId, description, useCertificate and certificate; id only when an existing key is changed", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = WebhookDTO.class))), responses = {
+			@ApiResponse(responseCode = "200", description = "The key as it is stored, together with the key itself", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = WebhookDTO.class))),
+			@ApiResponse(responseCode = "400", description = "processId is missing or names no process, or the certificate is missing, is not one valid certificate, or is a private key", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
+			@ApiResponse(responseCode = "401", description = "No valid session", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
+			@ApiResponse(responseCode = "403", description = "The user does not have the admin role", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))) })
+	public Response getUpdateProcess(@Valid WebhookDTO itemWebhookDTO) {
+		return Response.ok(webhookService.getUpdate(itemWebhookDTO, false, true)).build();
 	}
 
 	@DELETE

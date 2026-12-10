@@ -44,7 +44,7 @@ public class ExecuteProcedure implements ExecuteQuery<LinkedHashMap<String, Obje
 		Map<Integer, Object> parameters = Map.of(1, this.id);
 		this.databaseService.executeUpdateQuery(queryProcedureQuery(modelProcedure.getProcedure()), parameters,
 				connection);
-		ObjectRow objectRow = new ObjectRow(httpServletRequest, id, modelProcedure.getModel().getId());
+		ObjectRow objectRow = new ObjectRow(httpServletRequest, id, modelProcedure.getModel().getId(), true);
 		return this.databaseService.executeQuery(objectRow, connection);
 	}
 

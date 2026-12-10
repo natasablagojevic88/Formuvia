@@ -1,5 +1,6 @@
 package rs.formuvia.common.service.impl;
 
+import java.net.HttpURLConnection;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -11,10 +12,13 @@ import java.util.UUID;
 import org.jvnet.hk2.annotations.Service;
 import org.quartz.JobExecutionException;
 
+import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Context;
+import rs.formuvia.bpm.utils.ExecuteProcess;
 import rs.formuvia.common.service.ExecuteWebhookService;
+import rs.formuvia.database.service.DatabaseService;
 import rs.formuvia.exceptions.CommonException;
 import rs.formuvia.exceptions.WebhookUnauthorizeException;
 import rs.formuvia.quartz.dto.WebhookDTO;
@@ -33,8 +37,11 @@ public class ExecuteWebhookServiceImpl implements ExecuteWebhookService {
 	private final String WEBHOOK_HEADER_CERT = "webhook.cert.header";
 	private final String CERT_ATTRIBUTE = "jakarta.servlet.request.X509Certificate";
 
+	@Inject
+	private DatabaseService databaseService;
+
 	@Override
-	public void getExecute(UUID id) {
+	public void getExecute(UUID id, UUID dataId) {
 		WebhookDTO jobItemWebhookDTO = StaticData.webhooks.stream().filter(a -> a.getId().equals(id)).findFirst().get();
 
 		WebhookDTO webhook = StaticData.webhooks.stream().filter(a -> a.getId().equals(id)).findFirst()
@@ -58,6 +65,16 @@ public class ExecuteWebhookServiceImpl implements ExecuteWebhookService {
 			} catch (JobExecutionException e) {
 				throw new WebApplicationException(e);
 			}
+		}
+
+		if (StringUtils.notNull(jobItemWebhookDTO.getProcessId())) {
+			if (StringUtils.isNull(dataId)) {
+				throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "noDataField", null);
+			}
+
+			ExecuteProcess executeProcess = new ExecuteProcess(httpServletRequest, jobItemWebhookDTO.getProcessId(),
+					dataId, false);
+			this.databaseService.executeQuery(executeProcess);
 		}
 
 	}
