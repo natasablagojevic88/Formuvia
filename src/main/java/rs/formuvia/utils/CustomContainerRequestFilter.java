@@ -54,7 +54,7 @@ public class CustomContainerRequestFilter implements ContainerRequestFilter {
 	private HttpServletResponse httpServletResponse;
 
 	private String[] apiNonAuthorized = new String[] { ApiRoute.login, "/openapi.json", ApiRoute.openApiModule };
-	private final String webHookExecuteUrl = "/execute/webhook/";
+	private final String executeUrl = "/execute/";
 
 	@Inject
 	private DatabaseService databaseService;
@@ -102,7 +102,7 @@ public class CustomContainerRequestFilter implements ContainerRequestFilter {
 		}
 
 		if (StringUtils.hasText(httpServletRequest.getPathInfo()))
-			if (httpServletRequest.getPathInfo().startsWith(webHookExecuteUrl))
+			if (httpServletRequest.getPathInfo().startsWith(executeUrl))
 				checkToken = false;
 
 		if (checkToken)

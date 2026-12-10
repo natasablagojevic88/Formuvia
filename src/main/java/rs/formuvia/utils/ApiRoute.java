@@ -86,8 +86,8 @@ public class ApiRoute {
 	public static final String reportJob = "/report/job";
 	public static final String reportJobId = "/report/job/{id}";
 
-	public static final String webhookListJobs = "/webhook/table/jobs/{jobId}";
-	public static final String webhookListProcesses = "/webhook/table/processes/{processId}";
+	public static final String webhookListJobs = "/webhook/list/jobs/{jobId}";
+	public static final String webhookListProcesses = "/webhook/list/processes/{processId}";
 	public static final String webhookJob = "/webhook/job";
 	public static final String webhookProcess = "/webhook/process";
 	public static final String webhookId = "/webhook/{id}";
@@ -141,4 +141,11 @@ public class ApiRoute {
 	public static final String bpmProcessAllUsers = "/bpm-process-execute/all-users";
 	public static final String bpmProcessDownloadFile = "/bpm-process-execute/download-file/{taskId}/{columnName}";
 
+	public static final String restApiListReports = "/rest-api/list/reports/{reportId}";
+	public static final String restApiListModel = "/rest-api/list/models/{modelId}";
+	public static final String restApiReport = "/rest-api/report";
+	public static final String restApiModel = "/rest-api/model";
+	public static final String restApiListId = "/rest-api/{id}";
+
+	public static final String executeRestApi = "/execute/rest-api/{id}";
 }

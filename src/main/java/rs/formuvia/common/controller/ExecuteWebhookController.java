@@ -19,7 +19,7 @@ import rs.formuvia.utils.ApiRoute;
 import rs.formuvia.utils.ErrorDetail;
 
 @Path("")
-@Tag(name = "Webhook", description = "Running a job of the schedule from outside the application. This is the only endpoint that is not reached with a session: the caller proves itself with the key of the webhook, in the Authorization header. The keys are made under 'Webhook keys'.")
+@Tag(name = "Webhook", description = "Running a job of the schedule from outside the application. It is not reached with a session: the caller proves itself with the key of the webhook, in the Authorization header. The keys are made under 'Webhook keys'.")
 public class ExecuteWebhookController {
 
 	@Inject

@@ -41,7 +41,7 @@ public class Webhook {
 	@Column(name = "use_certificate", nullable = false)
 	private Boolean useCertificate;
 
-	@Column(name = "ceritficate", columnDefinition = "text")
+	@Column(name = "certificate", columnDefinition = "text")
 	private String certificate;
 
 	@Column

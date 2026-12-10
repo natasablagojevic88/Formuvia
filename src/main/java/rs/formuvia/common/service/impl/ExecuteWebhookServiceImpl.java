@@ -32,10 +32,10 @@ public class ExecuteWebhookServiceImpl implements ExecuteWebhookService {
 	@Context
 	private HttpServletRequest httpServletRequest;
 
-	private final String AUTH_HEADER = "Authorization";
-	private final String AUTH_HEADER_PREFIX = "Bearer ";
-	private final String WEBHOOK_HEADER_CERT = "webhook.cert.header";
-	private final String CERT_ATTRIBUTE = "jakarta.servlet.request.X509Certificate";
+	private static final String AUTH_HEADER = "Authorization";
+	private static final String AUTH_HEADER_PREFIX = "Bearer ";
+	private static final String WEBHOOK_HEADER_CERT = "webhook.cert.header";
+	private static final String CERT_ATTRIBUTE = "jakarta.servlet.request.X509Certificate";
 
 	@Inject
 	private DatabaseService databaseService;
@@ -46,17 +46,8 @@ public class ExecuteWebhookServiceImpl implements ExecuteWebhookService {
 
 		WebhookDTO webhook = StaticData.webhooks.stream().filter(a -> a.getId().equals(id)).findFirst()
 				.orElseThrow(WebhookUnauthorizeException::new);
-
-		String authorization = this.httpServletRequest.getHeader(AUTH_HEADER);
-		if (!StringUtils.hasText(authorization) || !authorization.startsWith(AUTH_HEADER_PREFIX))
-			throw new WebhookUnauthorizeException();
-
-		if (!same(authorization.substring(AUTH_HEADER_PREFIX.length()), webhook.getBearerToken()))
-			throw new WebhookUnauthorizeException();
-
-		if (Boolean.TRUE.equals(webhook.getUseCertificate()) && !same(callerCertificate(), webhook.getCertificate()))
-			throw new WebhookUnauthorizeException();
-
+		checkTokenAndCertitifcate(httpServletRequest, webhook.getBearerToken(), webhook.getUseCertificate(),
+				webhook.getCertificate());
 		if (StringUtils.notNull(jobItemWebhookDTO.getJobId())) {
 			ReportJob reportJob = new ReportJob(jobItemWebhookDTO.getJobId(), jobItemWebhookDTO.getJobReportId(),
 					jobItemWebhookDTO.getJobModelId());
@@ -79,16 +70,30 @@ public class ExecuteWebhookServiceImpl implements ExecuteWebhookService {
 
 	}
 
-	private String callerCertificate() {
+	public static void checkTokenAndCertitifcate(HttpServletRequest httpServletRequest, String bearerToken,
+			Boolean useCertificate, String certificate) {
+		String authorization = httpServletRequest.getHeader(AUTH_HEADER);
+		if (!StringUtils.hasText(authorization) || !authorization.startsWith(AUTH_HEADER_PREFIX))
+			throw new WebhookUnauthorizeException();
+
+		if (!same(authorization.substring(AUTH_HEADER_PREFIX.length()), bearerToken))
+			throw new WebhookUnauthorizeException();
+
+		if (Boolean.TRUE.equals(useCertificate) && !same(callerCertificate(httpServletRequest), certificate))
+			throw new WebhookUnauthorizeException();
+
+	}
+
+	private static String callerCertificate(HttpServletRequest httpServletRequest) {
 		try {
 			String header = StaticData.appProperties.getProperty(WEBHOOK_HEADER_CERT).trim();
-			String value = header.isEmpty() ? null : this.httpServletRequest.getHeader(header);
+			String value = header.isEmpty() ? null : httpServletRequest.getHeader(header);
 			if (StringUtils.hasText(value)) {
 				String text = URLDecoder.decode(value.replace("+", "%2B"), StandardCharsets.UTF_8);
 				return WebhookServiceImpl.readCertificate(text.split(",")[0]);
 			}
 
-			X509Certificate[] chain = (X509Certificate[]) this.httpServletRequest.getAttribute(CERT_ATTRIBUTE);
+			X509Certificate[] chain = (X509Certificate[]) httpServletRequest.getAttribute(CERT_ATTRIBUTE);
 			if (chain == null || chain.length == 0)
 				return null;
 			return WebhookServiceImpl.readCertificate(Base64.getEncoder().encodeToString(chain[0].getEncoded()));

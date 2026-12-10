@@ -1,16 +1,13 @@
 package rs.formuvia.common.service;
 
+import java.util.List;
 import java.util.UUID;
 
-import rs.formuvia.database.utils.DatabaseParameter;
-import rs.formuvia.database.utils.DatabaseTable;
 import rs.formuvia.quartz.dto.WebhookDTO;
 
 public interface WebhookService {
 
-	DatabaseTable<WebhookDTO> getWebhookTable(DatabaseParameter databaseParameter, UUID jobId, UUID processId);
-
-	String getRandomToken();
+	List<WebhookDTO> getWebhookList(UUID jobId, UUID processId);
 
 	WebhookDTO getUpdate(WebhookDTO itemWebhookDTO, Boolean isJob, Boolean isProcess);
 

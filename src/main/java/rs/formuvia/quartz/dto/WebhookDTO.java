@@ -22,6 +22,7 @@ import rs.formuvia.utils.RoleList;
 public class WebhookDTO {
 
 	@HideInTable
+	@InitSort
 	private UUID id;
 
 	@HideInTable

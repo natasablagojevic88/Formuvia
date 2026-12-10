@@ -10,6 +10,7 @@ import java.security.cert.CertificateFactory;
 import java.security.cert.CertificateNotYetValidException;
 import java.security.cert.X509Certificate;
 import java.util.Base64;
+import java.util.List;
 import java.util.UUID;
 
 import org.jvnet.hk2.annotations.Service;
@@ -21,7 +22,6 @@ import rs.formuvia.common.service.WebhookService;
 import rs.formuvia.database.service.DatabaseService;
 import rs.formuvia.database.utils.DatabaseFilter;
 import rs.formuvia.database.utils.DatabaseParameter;
-import rs.formuvia.database.utils.DatabaseTable;
 import rs.formuvia.exceptions.CommonException;
 import rs.formuvia.exceptions.NotNullException;
 import rs.formuvia.exceptions.UniqueException;
@@ -38,7 +38,9 @@ public class WebhookServiceImpl implements WebhookService {
 	private ModelMapper modelMapper = new ModelMapper();
 
 	@Override
-	public DatabaseTable<WebhookDTO> getWebhookTable(DatabaseParameter databaseParameter, UUID jobId, UUID processId) {
+	public List<WebhookDTO> getWebhookList(UUID jobId, UUID processId) {
+
+		DatabaseParameter databaseParameter = new DatabaseParameter();
 
 		if (StringUtils.notNull(jobId))
 			databaseParameter.getFilters().add(DatabaseFilter.valueOf("jobId", jobId.toString()));
@@ -46,11 +48,10 @@ public class WebhookServiceImpl implements WebhookService {
 		if (StringUtils.notNull(processId))
 			databaseParameter.getFilters().add(DatabaseFilter.valueOf("processId", processId.toString()));
 
-		return databaseService.createTable(databaseParameter, WebhookDTO.class);
+		return databaseService.findAll(databaseParameter, WebhookDTO.class);
 	}
 
-	@Override
-	public String getRandomToken() {
+	public static String getRandomToken() {
 		byte[] bytes = new byte[32];
 		new SecureRandom().nextBytes(bytes);
 		return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);

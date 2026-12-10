@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.parameters.RequestBody;
@@ -14,6 +15,7 @@ import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -21,48 +23,44 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import rs.formuvia.common.service.WebhookService;
-import rs.formuvia.database.utils.DatabaseParameter;
-import rs.formuvia.database.utils.DatabaseTable;
 import rs.formuvia.quartz.dto.WebhookDTO;
 import rs.formuvia.utils.ApiRoute;
 import rs.formuvia.utils.ErrorDetail;
 import rs.formuvia.utils.RoleList;
 
 @Path("")
-@Tag(name = "Webhook keys", description = "Keys with which the outside world runs one job of the schedule: the list of the keys of a job, making a key and taking one away. All endpoints here require a valid session and the admin role. The call that runs the job is in 'Webhook' and needs no session, only the key.")
+@Tag(name = "Webhook keys", description = "Keys with which the outside world runs one job of the schedule or starts one process for a record: the list of the keys of a job or a process, making a key and taking one away. All endpoints here require a valid session and the admin role. The call that runs the job is in 'Webhook' and needs no session, only the key.")
 public class WebhookController {
 
 	@Inject
 	private WebhookService webhookService;
 
-	@POST
+	@GET
 	@RolesAllowed(RoleList.ADMIN)
 	@Produces(MediaType.APPLICATION_JSON)
 	@Consumes(MediaType.APPLICATION_JSON)
 	@Path(ApiRoute.webhookListJobs)
-	@Operation(summary = "List the keys of a job", description = "Returns one page of the keys of the job with the given identifier. Request: pageIndex (zero-based), pageSize (all rows if omitted), filters (field = WebhookDTO field name, searchOperation, value in field1) and orders (fieldName, direction ASC or DESC); the filter by the job is added by the server, so a filter on jobId is not needed. Response: name (translated table title), column (columns to show), allColumns (every WebhookDTO field with its translated label), list (keys in the WebhookDTO format: bearerToken and description), total and numberOfPages. The key itself is kept as it was made and comes back whole, so it can be read again and handed over.", requestBody = @RequestBody(description = "Page, page size, filters and sort order", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = DatabaseParameter.class))), responses = {
-			@ApiResponse(responseCode = "200", description = "Page of the keys of the job", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = DatabaseTable.class))),
-			@ApiResponse(responseCode = "400", description = "A filter or sort names an unknown field", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
+	@Operation(summary = "List the keys of a job", description = "Returns all keys of the job with the given identifier as a plain list, without paging. Every key is in the WebhookDTO format: the key itself in bearerToken (kept as it was made and returned whole, so it can be read again and handed over), description, useCertificate and certificate (Base64 of its DER bytes). A job without keys, or an unknown identifier, gives an empty list.", responses = {
+			@ApiResponse(responseCode = "200", description = "Every key of the job, without paging; an empty list when it has none", content = @Content(mediaType = MediaType.APPLICATION_JSON, array = @ArraySchema(schema = @Schema(implementation = WebhookDTO.class)))),
 			@ApiResponse(responseCode = "401", description = "No valid session", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
 			@ApiResponse(responseCode = "403", description = "The user does not have the admin role", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))) })
-	public Response getWebhookJobsTable(DatabaseParameter databaseParameter,
+	public Response getWebhookJobsTable(
 			@Parameter(description = "Identifier of the job whose keys are returned", required = true) @PathParam("jobId") UUID jobId) {
-		return Response.ok(webhookService.getWebhookTable(databaseParameter, jobId, null)).build();
+		return Response.ok(webhookService.getWebhookList(jobId, null)).build();
 	}
 
-	@POST
+	@GET
 	@RolesAllowed(RoleList.ADMIN)
 	@Produces(MediaType.APPLICATION_JSON)
 	@Consumes(MediaType.APPLICATION_JSON)
 	@Path(ApiRoute.webhookListProcesses)
-	@Operation(summary = "Keys of a process", description = "Returns a page of the webhook keys of one process, with the same paging, filters and sorting as every table. Each key starts that process on the record named in the call.", responses = {
-			@ApiResponse(responseCode = "200", description = "The page of keys", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = DatabaseTable.class))),
-			@ApiResponse(responseCode = "400", description = "A filter or sort names an unknown field", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
+	@Operation(summary = "List the keys of a process", description = "Returns all keys of the process with the given identifier as a plain list, without paging. Every key is in the WebhookDTO format: the key itself in bearerToken (kept as it was made and returned whole, so it can be read again and handed over), description, useCertificate and certificate (Base64 of its DER bytes). A process without keys, or an unknown identifier, gives an empty list.", responses = {
+			@ApiResponse(responseCode = "200", description = "Every key of the process, without paging; an empty list when it has none", content = @Content(mediaType = MediaType.APPLICATION_JSON, array = @ArraySchema(schema = @Schema(implementation = WebhookDTO.class)))),
 			@ApiResponse(responseCode = "401", description = "No valid session", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
 			@ApiResponse(responseCode = "403", description = "The user does not have the admin role", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))) })
-	public Response getWebhookProcessesTable(DatabaseParameter databaseParameter,
+	public Response getWebhookProcessesTable(
 			@Parameter(description = "Identifier of the process whose keys are returned", required = true) @PathParam("processId") UUID processId) {
-		return Response.ok(webhookService.getWebhookTable(databaseParameter, null, processId)).build();
+		return Response.ok(webhookService.getWebhookList(null, processId)).build();
 	}
 
 	@POST
