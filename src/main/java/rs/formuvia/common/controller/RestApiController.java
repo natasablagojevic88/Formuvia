@@ -52,7 +52,13 @@ public class RestApiController {
 	@Path(ApiRoute.restApiListModel)
 	@RolesAllowed(RoleList.ADMIN)
 	@Produces(MediaType.APPLICATION_JSON)
-	public Response getListModels(@PathParam("modelId") UUID modelId) {
+	// hidden until the keys of a table are finished: RestApi does not keep a table yet
+	@Operation(hidden = true, summary = "List the keys of a table (not finished)", description = "Not finished yet: a key does not keep its table, so this list cannot be read. Hidden from the API description until it works.", responses = {
+			@ApiResponse(responseCode = "200", description = "Every key of the table", content = @Content(mediaType = MediaType.APPLICATION_JSON, array = @ArraySchema(schema = @Schema(implementation = RestApiDTO.class)))),
+			@ApiResponse(responseCode = "401", description = "No valid session", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
+			@ApiResponse(responseCode = "403", description = "The user does not have the admin role", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))) })
+	public Response getListModels(
+			@Parameter(description = "Identifier of the table whose keys are returned", required = true) @PathParam("modelId") UUID modelId) {
 		return Response.ok(restApiService.getList(null, modelId)).build();
 	}
 
@@ -75,6 +81,11 @@ public class RestApiController {
 	@RolesAllowed(RoleList.ADMIN)
 	@Produces(MediaType.APPLICATION_JSON)
 	@Consumes(MediaType.APPLICATION_JSON)
+	// hidden until the keys of a table are finished: RestApi does not keep a table yet
+	@Operation(hidden = true, summary = "Make a key of a table or change it (not finished)", description = "Not finished yet: the key is stored without a table and without a report, so its call returns nothing. Hidden from the API description until it works.", responses = {
+			@ApiResponse(responseCode = "200", description = "The key as it is stored", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = RestApiDTO.class))),
+			@ApiResponse(responseCode = "401", description = "No valid session", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
+			@ApiResponse(responseCode = "403", description = "The user does not have the admin role", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))) })
 	public Response getUpdateModel(@Valid RestApiDTO restApiDTO) {
 		return Response.ok(restApiService.getUpdate(restApiDTO, false, true)).build();
 	}
