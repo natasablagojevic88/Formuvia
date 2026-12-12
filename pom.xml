@@ -186,6 +186,11 @@
 			<version>2.2.0</version>
 			<scope>compile</scope>
 		</dependency>
+		<dependency>
+			<groupId>com.rabbitmq</groupId>
+			<artifactId>amqp-client</artifactId>
+			<version>5.38.0</version>
+		</dependency>
 	</dependencies>
 
 	<build>

@@ -13,6 +13,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import rs.formuvia.administration.entity.RabbitServer;
 import rs.formuvia.administration.entity.Role;
 import rs.formuvia.administration.entity.Smtp;
 import rs.formuvia.model.entity.Model;
@@ -83,6 +84,15 @@ public class JobItem {
 
 	@Column(name = "error_receive")
 	private String errorReceive;
+
+	@JoinColumn(name = "rabbit_server", foreignKey = @ForeignKey(name = "fk_job_item_rabbit_server"))
+	private RabbitServer rabbitServer;
+
+	@Column(name = "rabbit_exchange")
+	private String rabbitExchange;
+
+	@Column(name = "rabbit_route")
+	private String rabbitRoute;
 
 	@JoinColumn(name = "job_cron", nullable = false, foreignKey = @ForeignKey(name = "fk_job_item_cron"))
 	private JobCron jobCron;

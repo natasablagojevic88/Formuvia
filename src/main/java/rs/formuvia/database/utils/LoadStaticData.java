@@ -8,6 +8,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import rs.formuvia.administration.dto.AppUserRoleDTO;
+import rs.formuvia.administration.dto.RabbitServerDTO;
 import rs.formuvia.administration.dto.RoleDTO;
 import rs.formuvia.administration.dto.SmtpDTO;
 import rs.formuvia.administration.entity.AppUser;
@@ -67,6 +68,7 @@ public class LoadStaticData implements ExecuteQuery<Void> {
 		StaticData.bpmItemMaisReceives = this.databaseService.findAll(null, BpmItemMailReceiveDTO.class, connection);
 		StaticData.bpmItemsChangeColumns = this.databaseService.findAll(null, BpmItemChangeColumnDTO.class, connection);
 		StaticData.bpmGroupUsers = this.databaseService.findAll(null, BpmGroupUserDTO.class, connection);
+		StaticData.rabbitmqs = this.databaseService.findAll(null, RabbitServerDTO.class, connection);
 
 		Set<UUID> columnsWithCodebook = columnWithCodebook();
 		for (UUID modelId : columnsWithCodebook) {

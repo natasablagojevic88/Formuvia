@@ -87,6 +87,16 @@ public class JobItemDTO {
 	@HideInTable
 	private String errorReceive;
 
+	@ComboboxList(DatabaseListen.listen_rabbit_server)
+	@HideInTable
+	private UUID rabbitServerId;
+
+	@HideInTable
+	private String rabbitExchange;
+
+	@HideInTable
+	private String rabbitRoute;
+
 	@NotEditableInTable
 	@HideInTable
 	private UUID jobCronId;

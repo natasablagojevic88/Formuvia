@@ -15,9 +15,11 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 import org.apache.commons.io.FileUtils;
@@ -28,8 +30,14 @@ import org.quartz.Job;
 import org.quartz.JobExecutionContext;
 import org.quartz.JobExecutionException;
 
+import com.rabbitmq.client.AMQP;
+import com.rabbitmq.client.Channel;
+import com.rabbitmq.client.Connection;
+
 import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import rs.formuvia.administration.dto.RabbitServerDTO;
 import rs.formuvia.common.service.SendMailService;
 import rs.formuvia.common.service.impl.ExportTableServiceImpl;
 import rs.formuvia.common.service.impl.SendMailServiceImpl;
@@ -56,6 +64,7 @@ import rs.formuvia.report.service.ReportPreviewService;
 import rs.formuvia.report.service.impl.ReportPreviewServiceImpl;
 import rs.formuvia.report.utils.ExecuteReportJson;
 import rs.formuvia.utils.CustomDefaultExceptionMapper;
+import rs.formuvia.utils.RabbitConnection;
 import rs.formuvia.utils.StaticData;
 import rs.formuvia.utils.StringUtils;
 
@@ -100,6 +109,7 @@ public class ReportJob implements Job {
 
 	private final String ERROR = "NoImport";
 	private final String ERROR_FILE_DELIMITER = ",";
+	private static final int RABBIT_CONFIRM_TIMEOUT_MS = 5000;
 
 	@Override
 	public void execute(JobExecutionContext context) throws JobExecutionException {
@@ -142,7 +152,7 @@ public class ReportJob implements Job {
 					getSqlJob(jobItem, report);
 					break;
 				case JSON:
-					getJsonJob(jobItem, report);
+					getJsonJob(jobItem, report, jobLog.getId());
 					break;
 
 				}
@@ -360,13 +370,13 @@ public class ReportJob implements Job {
 		return folder;
 	}
 
-	private void getJsonJob(JobItem jobItem, Report report) {
+	private void getJsonJob(JobItem jobItem, Report report, UUID jobLogId) {
 		LinkedHashMap<String, Object> parameters = getParameters(report.getId());
 		ExecuteReportJson executeReportJson = new ExecuteReportJson(null, parameters, report.getId());
-		String jsonText = (String) this.databaseService.executeQuery(executeReportJson).getEntity();
 		if (jobItem.getJobType().equals(JobType.SEND_MAIL)) {
 			if (StringUtils.isNull(jobItem.getReceive()))
 				return;
+			String jsonText = (String) this.databaseService.executeQuery(executeReportJson).getEntity();
 
 			switch (jobItem.getJobOutputType()) {
 			case ATTACHMENT:
@@ -382,12 +392,56 @@ public class ReportJob implements Job {
 			}
 		} else if (jobItem.getJobType().equals(JobType.EXPORT_FILE)) {
 			File folder = checkFilePath(jobItem.getFilePath());
+
+			String jsonText = (String) this.databaseService.executeQuery(executeReportJson).getEntity();
 			try {
 				FileUtils.writeByteArrayToFile(new File(folder.getAbsolutePath() + "/" + jobItem.getFileName()),
 						jsonText.getBytes(StandardCharsets.UTF_8));
 			} catch (IOException e) {
 				throw new WebApplicationException(e);
 			}
+		} else if (jobItem.getJobType().equals(JobType.RABBITMQ_SEND)) {
+			RabbitServerDTO rabbitConnection = StaticData.rabbitmqs.stream()
+					.filter(a -> a.getId().equals(jobItem.getRabbitServer().getId())).findFirst().get();
+			Connection connection = RabbitConnection.getConnection(rabbitConnection);
+			if (connection == null)
+				throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "rabbitConnectionFailed",
+						rabbitConnection.getName());
+			this.databaseService.executeQuery(dbConnection -> {
+				String jsonText;
+				try {
+					jsonText = (String) executeReportJson.execute(dbConnection).getEntity();
+				} catch (CommonException e) {
+					if ("reportHasNoResult".equals(e.getInMessage()))
+						return null;
+					throw e;
+				}
+				sendRabbitMessage(connection, jobLogId, jobItem, jsonText);
+				return null;
+			});
+
+		}
+	}
+
+	private void sendRabbitMessage(Connection connection, UUID jobLogId, JobItem jobItem, String jsonText) {
+		try (Channel channel = connection.createChannel()) {
+			channel.confirmSelect();
+			AtomicBoolean returned = new AtomicBoolean(false);
+			channel.addReturnListener(_ -> returned.set(true));
+
+			AMQP.BasicProperties properties = new AMQP.BasicProperties.Builder().contentType(MediaType.APPLICATION_JSON)
+					.contentEncoding(StandardCharsets.UTF_8.name()).deliveryMode(2).messageId(jobLogId.toString())
+					.timestamp(new Date()).appId(RabbitConnection.RABBIT_SERVER_PREFIX_NAME).build();
+
+			channel.basicPublish(jobItem.getRabbitExchange(), jobItem.getRabbitRoute(), true, properties,
+					jsonText.getBytes(StandardCharsets.UTF_8));
+			channel.waitForConfirmsOrDie(RABBIT_CONFIRM_TIMEOUT_MS);
+
+			if (returned.get())
+				throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "rabbitNotRouted",
+						jobItem.getRabbitExchange() + " / " + jobItem.getRabbitRoute());
+		} catch (Exception e) {
+			throw new WebApplicationException(e);
 		}
 	}
 

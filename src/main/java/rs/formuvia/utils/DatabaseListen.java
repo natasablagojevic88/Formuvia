@@ -2,6 +2,7 @@ package rs.formuvia.utils;
 
 import rs.formuvia.administration.entity.AppUser;
 import rs.formuvia.administration.entity.AppUserRole;
+import rs.formuvia.administration.entity.RabbitServer;
 import rs.formuvia.administration.entity.Role;
 import rs.formuvia.administration.entity.Smtp;
 import rs.formuvia.bpm.entity.BpmGroup;
@@ -34,7 +35,8 @@ public enum DatabaseListen {
 	listen_job_item(JobItem.class), listen_smtp(Smtp.class), listen_webhook(Webhook.class),
 	listen_bpm_group(BpmGroup.class), listen_bpm_model(BpmModel.class), listen_bpm_item(BpmItem.class),
 	listen_bpm_item_previous(BpmItemPrevious.class), listen_bpm_item_mail_receive(BpmItemMailReceive.class),
-	listen_bpm_item_change_column(BpmItemChangeColumn.class), listen_bpm_group_user(BpmGroupUser.class);
+	listen_bpm_item_change_column(BpmItemChangeColumn.class), listen_bpm_group_user(BpmGroupUser.class),
+	listen_rabbit_server(RabbitServer.class);
 
 	public Class<?> entityClass;
 

@@ -21,6 +21,7 @@ import jakarta.json.JsonString;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.WebApplicationException;
 import rs.formuvia.administration.dto.AppUserDTO;
+import rs.formuvia.administration.dto.RabbitServerDTO;
 import rs.formuvia.administration.dto.SmtpDTO;
 import rs.formuvia.common.dto.ChangeDTO;
 import rs.formuvia.common.dto.HistoryDTO;
@@ -97,6 +98,10 @@ public class CreateHistory implements ExecuteQuery<List<HistoryDTO>> {
 				}
 
 				if (field.getDeclaringClass().equals(SmtpDTO.class) && field.getName().equals("password")) {
+					continue;
+				}
+
+				if (field.getDeclaringClass().equals(RabbitServerDTO.class) && field.getName().equals("password")) {
 					continue;
 				}
 

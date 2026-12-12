@@ -49,12 +49,14 @@ public class CustomServletContextListener implements ServletContextListener {
 		appStartUp.loadCustomResourceBudle();
 
 		quartzService.initScheduler();
+		RabbitConnection.openAll();
 	}
 
 	@Override
 	public void contextDestroyed(ServletContextEvent sce) {
 		StaticData.shutingDown = true;
 		quartzService.closeScheduler();
+		RabbitConnection.closeAll();
 		LogManager.shutdown();
 		for (Connection connection : new ArrayList<>(StaticData.allConnections)) {
 			try {

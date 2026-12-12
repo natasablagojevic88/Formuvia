@@ -233,7 +233,8 @@ public class JobItemUpdate implements ExecuteQuery<JobItemDTO> {
 					|| report.getType().equals(ReportType.JSON)) {
 
 				if (!(jobItemDTO.getJobType().equals(JobType.EXPORT_FILE)
-						|| jobItemDTO.getJobType().equals(JobType.SEND_MAIL))) {
+						|| jobItemDTO.getJobType().equals(JobType.SEND_MAIL)
+						|| jobItemDTO.getJobType().equals(JobType.RABBITMQ_SEND))) {
 					throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "wrongType", jobItemDTO.getJobType());
 				}
 
@@ -255,6 +256,34 @@ public class JobItemUpdate implements ExecuteQuery<JobItemDTO> {
 				jobItemDTO.setExportType(null);
 			}
 
+			if (jobItemDTO.getJobType().equals(JobType.RABBITMQ_SEND)) {
+				if (!report.getType().equals(ReportType.JSON))
+					throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "onlyJsonInRabbitJob", null);
+
+				if (StringUtils.isNull(jobItemDTO.getRabbitServerId()))
+					throw new NotNullException(UniqueException.findFieldFromList(JobItemDTO.class, "rabbitServerId"));
+
+				if (StringUtils.isNull(jobItemDTO.getRabbitExchange()))
+					throw new NotNullException(UniqueException.findFieldFromList(JobItemDTO.class, "rabbitExchange"));
+
+				if (StringUtils.isNull(jobItemDTO.getRabbitRoute()))
+					throw new NotNullException(UniqueException.findFieldFromList(JobItemDTO.class, "rabbitRoute"));
+				jobItemDTO.setExportType(null);
+				jobItemDTO.setFileName(null);
+				jobItemDTO.setFilePath(null);
+				jobItemDTO.setMailBody(null);
+				jobItemDTO.setMailSubject(null);
+				jobItemDTO.setReceive(null);
+			} else {
+				jobItemDTO.setRabbitServerId(null);
+				jobItemDTO.setRabbitExchange(null);
+				jobItemDTO.setRabbitRoute(null);
+			}
+
+		} else {
+			jobItemDTO.setRabbitServerId(null);
+			jobItemDTO.setRabbitExchange(null);
+			jobItemDTO.setRabbitRoute(null);
 		}
 
 		if (jobItemDTO.getJobType().equals(JobType.SEND_MAIL)) {

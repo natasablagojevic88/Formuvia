@@ -126,6 +126,14 @@ class JobItemUpdateTest {
 		return job;
 	}
 
+	private static JobItemDTO rabbit(Report report) {
+		JobItemDTO job = job(report, JobType.RABBITMQ_SEND);
+		job.setRabbitServerId(UUID.randomUUID());
+		job.setRabbitExchange("accounting");
+		job.setRabbitRoute("invoice.created");
+		return job;
+	}
+
 	private static JobItemDTO exportFile(Report report) {
 		JobItemDTO job = job(report, JobType.EXPORT_FILE);
 		job.setFilePath("/srv/export");
@@ -255,5 +263,66 @@ class JobItemUpdateTest {
 		job.setJobCronId(otherJobsSchedule);
 
 		assertNotEquals(otherJobsSchedule, save(job).getJobCronId());
+	}
+
+	@Test
+	void onlyAJsonReportIsSentToRabbitMq() {
+		assertEquals("onlyJsonInRabbitJob", refusal(rabbit(report(ReportType.SQL))));
+		assertEquals("onlyJsonInRabbitJob", refusal(rabbit(report(ReportType.JASPER))));
+		assertEquals("wrongType", refusal(rabbit(report(ReportType.EXECUTE))));
+	}
+
+	@Test
+	void aRabbitMqJobNeedsTheServerTheExchangeAndTheRoutingKey() {
+		JobItemDTO noServer = rabbit(report(ReportType.JSON));
+		noServer.setRabbitServerId(null);
+		assertEquals("rabbitServerId", refusal(noServer));
+
+		JobItemDTO noExchange = rabbit(report(ReportType.JSON));
+		noExchange.setRabbitExchange(" ");
+		assertEquals("rabbitExchange", refusal(noExchange));
+
+		JobItemDTO noRoute = rabbit(report(ReportType.JSON));
+		noRoute.setRabbitRoute(null);
+		assertEquals("rabbitRoute", refusal(noRoute));
+	}
+
+	@Test
+	void aRabbitMqJobKeepsNothingOfAMailOrAFile() throws Exception {
+		// what is left in the request when the user switches the kind of job in the form
+		JobItemDTO job = rabbit(report(ReportType.JSON));
+		job.setJobOutputType(JobOutputType.ATTACHMENT);
+		job.setReceive("ana@example.com");
+		job.setMailSubject("Invoices");
+		job.setMailBody("Hello");
+		job.setFileName("invoices.json");
+		job.setFilePath("/srv/export");
+		job.setExportType(JobExportType.CSV);
+		job.setCsvDelimiter(";");
+
+		JobItemDTO saved = save(job);
+		assertEquals("accounting", saved.getRabbitExchange());
+		assertEquals("invoice.created", saved.getRabbitRoute());
+		assertNull(saved.getJobOutputType());
+		assertNull(saved.getReceive());
+		assertNull(saved.getMailSubject());
+		assertNull(saved.getMailBody());
+		assertNull(saved.getFileName());
+		assertNull(saved.getFilePath());
+		assertNull(saved.getExportType());
+		assertNull(saved.getCsvDelimiter());
+	}
+
+	@Test
+	void anotherJobOfAReportKeepsNothingOfRabbitMq() throws Exception {
+		JobItemDTO job = mail(report(ReportType.JSON), JobOutputType.INLINE);
+		job.setRabbitServerId(UUID.randomUUID());
+		job.setRabbitExchange("accounting");
+		job.setRabbitRoute("invoice.created");
+
+		JobItemDTO saved = save(job);
+		assertNull(saved.getRabbitServerId());
+		assertNull(saved.getRabbitExchange());
+		assertNull(saved.getRabbitRoute());
 	}
 }

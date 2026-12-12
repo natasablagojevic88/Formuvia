@@ -8,6 +8,7 @@
 		<item icon="fa-solid fa-sitemap" name="menu.model" url="/model" />
 		<item icon="fa-solid fa-file-invoice" name="menu.reports" url="/report-group" />
 		<item icon="fa-solid fa-envelope" name="menu.smtp" url="/smtp" />
+		<item icon="fa-solid fa-right-left" name="menu.rabbitServer" url="/rabbitmq-server" />
 	</item>
 	<item icon="fa-solid fa-list-check" name="menu.tasks" url="/task/list" />
 	<item icon="fa-solid fa-clock" name="menu.jobs" url="/job/list" />

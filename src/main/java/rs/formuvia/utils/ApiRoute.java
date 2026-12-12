@@ -149,4 +149,9 @@ public class ApiRoute {
 
 	public static final String executeRestApi = "/execute/rest-api/{id}";
 	public static final String executeRestApiWithId = "/execute/rest-api/{id}/{dataId}";
+
+	public static final String rabbitmqServerTable = "/rabbitmq-server/table";
+	public static final String rabbitmqServer = "/rabbitmq-server";
+	public static final String rabbitmqServerId = "/rabbitmq-server/{id}";
+	public static final String rabbitmqServerCheckConnection = "/rabbitmq-server/check-connection/{id}";
 }

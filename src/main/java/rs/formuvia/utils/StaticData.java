@@ -18,6 +18,7 @@ import jakarta.json.bind.Jsonb;
 import jakarta.json.bind.JsonbBuilder;
 import jakarta.websocket.Session;
 import rs.formuvia.administration.dto.AppUserRoleDTO;
+import rs.formuvia.administration.dto.RabbitServerDTO;
 import rs.formuvia.administration.dto.RoleDTO;
 import rs.formuvia.administration.dto.SmtpDTO;
 import rs.formuvia.administration.entity.AppUser;
@@ -60,6 +61,7 @@ public class StaticData {
 	public static Connection databaseListenConnection;
 	public static Connection postgresAppenderConnection;
 	public static List<MenuInfo> menuInfos = new ArrayList<>();
+	public static Map<UUID, com.rabbitmq.client.Connection> rabbitConnections = new ConcurrentHashMap<>();
 
 	public static volatile List<AppUser> appUsers = new ArrayList<>();
 	public static volatile List<AppUserRoleDTO> appUserRoles = new ArrayList<>();
@@ -84,6 +86,7 @@ public class StaticData {
 	public static volatile List<BpmItemMailReceiveDTO> bpmItemMaisReceives = new ArrayList<>();
 	public static volatile List<BpmItemChangeColumnDTO> bpmItemsChangeColumns = new ArrayList<>();
 	public static volatile List<BpmGroupUserDTO> bpmGroupUsers = new ArrayList<>();
+	public static volatile List<RabbitServerDTO> rabbitmqs = new ArrayList<>();
 
 	public static volatile Map<UUID, List<ComboboxDTO>> modelCodebook = new ConcurrentHashMap<>();
 	public static volatile Set<UUID> modelsToListen = ConcurrentHashMap.newKeySet();

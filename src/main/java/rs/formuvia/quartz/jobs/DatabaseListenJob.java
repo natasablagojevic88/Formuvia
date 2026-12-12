@@ -13,6 +13,7 @@ import org.quartz.JobExecutionException;
 
 import jakarta.websocket.Session;
 import rs.formuvia.administration.dto.AppUserRoleDTO;
+import rs.formuvia.administration.dto.RabbitServerDTO;
 import rs.formuvia.administration.dto.RoleDTO;
 import rs.formuvia.administration.dto.SmtpDTO;
 import rs.formuvia.administration.entity.AppUser;
@@ -41,6 +42,7 @@ import rs.formuvia.report.dto.ReportDTO;
 import rs.formuvia.report.dto.ReportGroupDTO;
 import rs.formuvia.report.dto.ReportParameterDTO;
 import rs.formuvia.utils.DatabaseListen;
+import rs.formuvia.utils.RabbitConnection;
 import rs.formuvia.utils.StaticData;
 import rs.formuvia.utils.StringUtils;
 import rs.formuvia.websocket.NotificationWebSocket;
@@ -143,6 +145,10 @@ public class DatabaseListenJob implements Job {
 							break;
 						case listen_bpm_model:
 							StaticData.bpmModels = this.databaseService.findAll(null, BpmModelDTO.class);
+							break;
+						case listen_rabbit_server:
+							StaticData.rabbitmqs = this.databaseService.findAll(null, RabbitServerDTO.class);
+							RabbitConnection.openAll();
 							break;
 
 						}
