@@ -14,7 +14,6 @@ import com.rabbitmq.client.Channel;
 import com.rabbitmq.client.Connection;
 import com.rabbitmq.client.ConnectionFactory;
 
-import jakarta.ws.rs.WebApplicationException;
 import rs.formuvia.administration.dto.RabbitServerDTO;
 
 public class RabbitConnection {
@@ -46,7 +45,6 @@ public class RabbitConnection {
 				StaticData.rabbitConnections.remove(rabbitServerDTO.getId());
 			} catch (IOException e) {
 				logger.error(e.getMessage(), e);
-				throw new WebApplicationException(e);
 			}
 		}
 		ConnectionFactory connectionFactory = new ConnectionFactory();
