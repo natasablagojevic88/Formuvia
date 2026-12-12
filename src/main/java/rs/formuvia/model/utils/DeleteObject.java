@@ -31,24 +31,28 @@ public class DeleteObject implements ExecuteQuery<Void> {
 	private final HttpServletRequest httpServletRequest;
 	private final UUID modelId;
 	private final UUID id;
+	private final Boolean checkRole;
 
 	private DatabaseService databaseService = new DatabaseServiceImpl();
 	private SqlQueryWriterService sqlQueryWriterService = new SqlQueryWriterServiceImpl();
 	private CommonService commonService;
 	private ResourceBundleService resourceBundleService;
 
-	public DeleteObject(HttpServletRequest httpServletRequest, UUID modelId, UUID id) {
+	public DeleteObject(HttpServletRequest httpServletRequest, UUID modelId, UUID id, Boolean checkRole) {
 		this.httpServletRequest = httpServletRequest;
 		this.modelId = modelId;
 		this.id = id;
 		this.commonService = new CommonServiceImpl(this.httpServletRequest);
 		this.resourceBundleService = new ResourceBundleServiceImpl(this.httpServletRequest);
+		this.checkRole = checkRole;
 	}
 
 	@Override
 	public Void execute(Connection connection) throws Exception {
 		ModelDTO modelDTO = ModelPreviewServiceImpl.findModel(modelId);
-		this.commonService.checkRole(modelDTO.getDeleteRoleCode());
+
+		if (checkRole)
+			this.commonService.checkRole(modelDTO.getDeleteRoleCode());
 		LinkedHashMap<String, Object> item = CreateForm.findObjectById(id, modelDTO, connection, resourceBundleService);
 
 		if (ExecuteProcess.processRunning(null, id, modelDTO.getId(), connection))

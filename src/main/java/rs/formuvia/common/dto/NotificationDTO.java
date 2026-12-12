@@ -37,5 +37,6 @@ public class NotificationDTO {
 
 	private String body;
 
+	@HideInTable
 	private String url;
 }

@@ -29,7 +29,7 @@ import rs.formuvia.utils.ErrorDetail;
 import rs.formuvia.utils.RoleList;
 
 @Path("")
-@Tag(name = "REST API keys", description = "Keys with which another system reads the answer of a JSON report from outside the application: the list of the keys of a report, making a key and taking one away. All endpoints here require a valid session and the admin role. The call that reads the report is in 'REST API' and needs no session, only the key.")
+@Tag(name = "REST API keys", description = "Keys with which another system, from outside the application, reads the answer of a JSON report or adds, changes and deletes records of a table: the list of the keys of a report or of a table, making a key and taking one away. All endpoints here require a valid session and the admin role. The call that carries the key is in 'REST API' and needs no session, only the key.")
 public class RestApiController {
 
 	@Inject
@@ -52,9 +52,8 @@ public class RestApiController {
 	@Path(ApiRoute.restApiListModel)
 	@RolesAllowed(RoleList.ADMIN)
 	@Produces(MediaType.APPLICATION_JSON)
-	// hidden until the keys of a table are finished: RestApi does not keep a table yet
-	@Operation(hidden = true, summary = "List the keys of a table (not finished)", description = "Not finished yet: a key does not keep its table, so this list cannot be read. Hidden from the API description until it works.", responses = {
-			@ApiResponse(responseCode = "200", description = "Every key of the table", content = @Content(mediaType = MediaType.APPLICATION_JSON, array = @ArraySchema(schema = @Schema(implementation = RestApiDTO.class)))),
+	@Operation(summary = "List the keys of a table", description = "Returns all keys of the table with the given identifier as a plain list, without paging, in the order they were made, in the same RestApiDTO format as the keys of a report. A table without keys, or an unknown identifier, gives an empty list.", responses = {
+			@ApiResponse(responseCode = "200", description = "Every key of the table; an empty list when it has none", content = @Content(mediaType = MediaType.APPLICATION_JSON, array = @ArraySchema(schema = @Schema(implementation = RestApiDTO.class)))),
 			@ApiResponse(responseCode = "401", description = "No valid session", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
 			@ApiResponse(responseCode = "403", description = "The user does not have the admin role", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))) })
 	public Response getListModels(
@@ -67,9 +66,9 @@ public class RestApiController {
 	@RolesAllowed(RoleList.ADMIN)
 	@Produces(MediaType.APPLICATION_JSON)
 	@Consumes(MediaType.APPLICATION_JSON)
-	@Operation(summary = "Make a key of a report or change it", description = "With an empty id a new key is made for the report in reportId: the server makes it itself, the one sent in the request is ignored, and it comes back in the answer. Only a report of the JSON type can have keys. With an id the key stays as it is and the description and the certificate are changed. useCertificate is required: with true the key carries the certificate of the calling server, sent in certificate as PEM or Base64 and read as one X.509 certificate valid today (a private key, more than one certificate or an expired one is refused); it is kept as Base64 of its DER bytes. On a change an empty certificate keeps the one the key has. With false the certificate is dropped.", requestBody = @RequestBody(description = "The key: reportId, description, useCertificate and certificate; id only when an existing key is changed", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = RestApiDTO.class))), responses = {
+	@Operation(summary = "Make a key of a report or change it", description = "With an empty id a new key is made for the report in reportId: the server makes it itself, the one sent in the request is ignored, and it comes back in the answer. Only a report of the JSON type can have keys. canInsert, canUpdate and canDelete are required but have no meaning here and are stored as false. With an id the key stays as it is and the description and the certificate are changed. useCertificate is required: with true the key carries the certificate of the calling server, sent in certificate as PEM or Base64 and read as one X.509 certificate valid today (a private key, more than one certificate or an expired one is refused); it is kept as Base64 of its DER bytes. On a change an empty certificate keeps the one the key has. With false the certificate is dropped.", requestBody = @RequestBody(description = "The key: reportId, description, useCertificate and certificate; id only when an existing key is changed", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = RestApiDTO.class))), responses = {
 			@ApiResponse(responseCode = "200", description = "The key as it is stored, together with the key itself", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = RestApiDTO.class))),
-			@ApiResponse(responseCode = "400", description = "reportId or useCertificate is missing, no report or key with that identifier, the report is not of the JSON type, or the certificate is missing, is not one valid certificate, or is a private key", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
+			@ApiResponse(responseCode = "400", description = "reportId, useCertificate, canInsert, canUpdate or canDelete is missing, no report or key with that identifier, the report is not of the JSON type, or the certificate is missing, is not one valid certificate, or is a private key", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
 			@ApiResponse(responseCode = "401", description = "No valid session", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
 			@ApiResponse(responseCode = "403", description = "The user does not have the admin role", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))) })
 	public Response getUpdateReport(@Valid RestApiDTO restApiDTO) {
@@ -81,9 +80,9 @@ public class RestApiController {
 	@RolesAllowed(RoleList.ADMIN)
 	@Produces(MediaType.APPLICATION_JSON)
 	@Consumes(MediaType.APPLICATION_JSON)
-	// hidden until the keys of a table are finished: RestApi does not keep a table yet
-	@Operation(hidden = true, summary = "Make a key of a table or change it (not finished)", description = "Not finished yet: the key is stored without a table and without a report, so its call returns nothing. Hidden from the API description until it works.", responses = {
-			@ApiResponse(responseCode = "200", description = "The key as it is stored", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = RestApiDTO.class))),
+	@Operation(summary = "Make a key of a table or change it", description = "With an empty id a new key is made for the table in modelId: the server makes it itself, the one sent in the request is ignored, and it comes back in the answer. What a call with this key may do in that table is set with canInsert (add records), canUpdate (change records) and canDelete (delete records); all three are required. With an id the key stays as it is and the description, the certificate and these three are changed. useCertificate and the certificate work the same as for the key of a report: with true the key carries the certificate of the calling server (PEM or Base64, one X.509 certificate valid today, kept as Base64 of its DER bytes), on a change an empty certificate keeps the one the key has, and with false it is dropped.", requestBody = @RequestBody(description = "The key: modelId, description, canInsert, canUpdate, canDelete, useCertificate and certificate; id only when an existing key is changed", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = RestApiDTO.class))), responses = {
+			@ApiResponse(responseCode = "200", description = "The key as it is stored, together with the key itself", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = RestApiDTO.class))),
+			@ApiResponse(responseCode = "400", description = "modelId, useCertificate, canInsert, canUpdate or canDelete is missing, no table or key with that identifier, the model is not a table, or the certificate is missing, is not one valid certificate, or is a private key", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
 			@ApiResponse(responseCode = "401", description = "No valid session", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
 			@ApiResponse(responseCode = "403", description = "The user does not have the admin role", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))) })
 	public Response getUpdateModel(@Valid RestApiDTO restApiDTO) {
@@ -93,7 +92,7 @@ public class RestApiController {
 	@DELETE
 	@Path(ApiRoute.restApiListId)
 	@RolesAllowed(RoleList.ADMIN)
-	@Operation(summary = "Take a key away", description = "Deletes the key, so the call that carries it stops reading the report from that moment on. The report itself stays as it is. The response body is empty.", responses = {
+	@Operation(summary = "Take a key away", description = "Deletes the key, so the call that carries it stops working from that moment on. The report or the table itself stays as it is, and so do the records already written. The response body is empty.", responses = {
 			@ApiResponse(responseCode = "204", description = "The key was taken away"),
 			@ApiResponse(responseCode = "400", description = "No key with that identifier", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
 			@ApiResponse(responseCode = "401", description = "No valid session", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),

@@ -88,7 +88,7 @@ public class ModelPreviewServiceImpl implements ModelPreviewService {
 
 	@Override
 	public void getDelete(UUID modelId, UUID id) {
-		DeleteObject deleteObject = new DeleteObject(this.httpServletRequest, modelId, id);
+		DeleteObject deleteObject = new DeleteObject(this.httpServletRequest, modelId, id, true);
 		this.databaseService.executeQuery(deleteObject);
 
 	}

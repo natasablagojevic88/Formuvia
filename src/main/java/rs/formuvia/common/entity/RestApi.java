@@ -14,6 +14,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import rs.formuvia.model.entity.Model;
 import rs.formuvia.report.entity.Report;
 
 @Setter
@@ -31,6 +32,10 @@ public class RestApi {
 	@ManyToOne(cascade = CascadeType.REMOVE)
 	private Report report;
 
+	@JoinColumn(foreignKey = @ForeignKey(name = "fk_rest_api_model"))
+	@ManyToOne(cascade = CascadeType.REMOVE)
+	private Model model;
+
 	@Column(name = "bearer_token", nullable = false)
 	private String bearerToken;
 
@@ -42,5 +47,14 @@ public class RestApi {
 
 	@Column
 	private String description;
+
+	@Column(name = "can_insert", nullable = false)
+	private Boolean canInsert;
+
+	@Column(name = "can_update", nullable = false)
+	private Boolean canUpdate;
+
+	@Column(name = "can_delete", nullable = false)
+	private Boolean canDelete;
 
 }

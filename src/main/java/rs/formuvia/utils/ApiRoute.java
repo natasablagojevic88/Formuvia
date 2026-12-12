@@ -148,4 +148,5 @@ public class ApiRoute {
 	public static final String restApiListId = "/rest-api/{id}";
 
 	public static final String executeRestApi = "/execute/rest-api/{id}";
+	public static final String executeRestApiWithId = "/execute/rest-api/{id}/{dataId}";
 }

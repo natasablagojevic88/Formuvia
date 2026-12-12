@@ -9,6 +9,7 @@ import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.Response;
+import rs.formuvia.common.enums.TrackAction;
 import rs.formuvia.common.service.ExecuteRestApiService;
 import rs.formuvia.database.service.DatabaseService;
 import rs.formuvia.utils.ExecuteRestApi;
@@ -23,8 +24,9 @@ public class ExecuteRestApiServiceImpl implements ExecuteRestApiService {
 	private DatabaseService databaseService;
 
 	@Override
-	public Response getExecuteRestApi(UUID id, LinkedHashMap<String, Object> body) {
-		ExecuteRestApi executeRestApi = new ExecuteRestApi(httpServletRequest, id, body);
+	public Response getExecuteRestApi(UUID id, LinkedHashMap<String, Object> body, TrackAction trackAction,
+			UUID dataId) {
+		ExecuteRestApi executeRestApi = new ExecuteRestApi(httpServletRequest, id, body, trackAction, dataId);
 		return databaseService.executeQuery(executeRestApi);
 	}
 

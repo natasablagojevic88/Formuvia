@@ -28,7 +28,8 @@ class ExecuteRoutesTest {
 
 	/** The routes reached without a session, each one checking its key before it does anything. */
 	private static final Set<String> CHECKED_FOR_THE_KEY = new TreeSet<>(
-			Set.of(ApiRoute.webhookExecute, ApiRoute.webhookExecuteProcesses, ApiRoute.executeRestApi));
+			Set.of(ApiRoute.webhookExecute, ApiRoute.webhookExecuteProcesses, ApiRoute.executeRestApi,
+					ApiRoute.executeRestApiWithId));
 
 	private static List<Method> executeEndpoints() {
 		List<Method> found = new ArrayList<>();

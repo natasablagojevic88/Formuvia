@@ -27,6 +27,9 @@ public class RestApiDTO {
 	@ComboboxList(DatabaseListen.listen_report)
 	private UUID reportId;
 
+	@ComboboxList(DatabaseListen.listen_model)
+	private UUID modelId;
+
 	private String bearerToken;
 
 	@NotNull
@@ -35,5 +38,14 @@ public class RestApiDTO {
 	private String certificate;
 
 	private String description;
+
+	@NotNull
+	private Boolean canInsert;
+
+	@NotNull
+	private Boolean canUpdate;
+
+	@NotNull
+	private Boolean canDelete;
 
 }
