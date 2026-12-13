@@ -46,6 +46,24 @@ The web client lives in a separate repository: **[FormuviaFront](https://github.
 | PostgreSQL | 18+ (uses the built-in `uuidv7()` function) |
 | Servlet container | Jakarta Servlet 6.1 (e.g. Apache Tomcat 11) |
 
+## Running with Docker
+
+The quickest way: the image `harbor.formuvia.net/formuvia/formuvia` holds Tomcat with the API and the web client
+together, deployed as the root application, and `docker/docker-compose.yml` runs it beside PostgreSQL 18 on a
+network of its own, with Docker volumes for the database and for the uploaded files:
+
+```sh
+cd docker
+cp .env.example .env      # set at least DB_PASSWORD and ADMIN_PASSWORD
+docker compose up -d
+```
+
+The application is then at `http://localhost:8080/` (the API at `/api/...`). The settings of the application are
+given as environment variables named like the keys of `application.properties`, so the image is the same for
+every installation. Every setting, the volumes, backups, updating and Portainer are described step by step in the
+guide, under [Installation → Docker](https://www.formuvia.net/install/docker.html), and in short in
+[`docker/README.md`](docker/README.md). The steps below are for building and deploying the WAR yourself.
+
 ## Installation
 
 ### 1. Create the database

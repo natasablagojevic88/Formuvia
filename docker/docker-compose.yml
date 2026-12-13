@@ -1,0 +1,74 @@
+# Formuvia + PostgreSQL 18 on one Docker network.
+# Every value comes from .env (copy .env.example) or from the variables of a Portainer stack.
+# The database starts first; the application starts only once the database answers (healthcheck).
+
+name: ${STACK_NAME:-formuvia}
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-formuvia}
+      POSTGRES_USER: ${DB_USER:-formuvia}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+      TZ: ${TZ:-Europe/Belgrade}
+    volumes:
+      # PostgreSQL 18 keeps its data under /var/lib/postgresql/18/docker,
+      # so the volume goes on /var/lib/postgresql (not .../data as before 18).
+      - postgres_data:/var/lib/postgresql
+    networks:
+      formuvia-net:
+        ipv4_address: ${DB_IP:-172.30.0.1}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    # Uncomment to reach the database from the host (psql, DBeaver):
+    # ports:
+    #   - "${DB_PORT:-5432}:5432"
+
+  app:
+    image: ${APP_IMAGE:-harbor.formuvia.net/formuvia/formuvia:latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    hostname: ${APP_HOSTNAME:-formuvia}
+    environment:
+      # Formuvia reads an environment variable with the same name as a key of
+      # application.properties and uses it instead of the value in the WAR.
+      database.url: jdbc:postgresql://db:5432/${DB_NAME:-formuvia}
+      database.username: ${DB_USER:-formuvia}
+      database.password: ${DB_PASSWORD:?set DB_PASSWORD}
+      admin.default.password: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD}
+      cors.url: ${CORS_URL:-http://localhost:8080}
+      cookie.secure: ${COOKIE_SECURE:-false}
+      files.path: /opt/formuvia-files
+      TZ: ${TZ:-Europe/Belgrade}
+      JAVA_OPTS: -Duser.timezone=${TZ:-Europe/Belgrade} ${JAVA_OPTS:-}
+    volumes:
+      - formuvia_files:/opt/formuvia-files
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    networks:
+      formuvia-net:
+        ipv4_address: ${APP_IP:-172.30.0.2}
+
+volumes:
+  postgres_data:
+    name: ${POSTGRES_VOLUME:-formuvia_postgres_data}
+  formuvia_files:
+    name: ${FILES_VOLUME:-formuvia_files}
+
+networks:
+  formuvia-net:
+    name: ${NETWORK_NAME:-formuvia-net}
+    ipam:
+      config:
+        - subnet: ${NETWORK_SUBNET:-172.30.0.0/24}
+          # Docker gives .1 to the gateway unless told otherwise; the gateway is moved
+          # to the last address so that the database can have .1.
+          gateway: ${NETWORK_GATEWAY:-172.30.0.254}
