@@ -4,11 +4,9 @@ import java.io.ByteArrayInputStream;
 import java.net.HttpURLConnection;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
-import java.util.Arrays;
 import java.util.Date;
 import java.util.Properties;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -36,6 +34,7 @@ import rs.formuvia.database.service.DatabaseService;
 import rs.formuvia.database.service.impl.DatabaseServiceImpl;
 import rs.formuvia.exceptions.CommonException;
 import rs.formuvia.model.utils.UpdateObject;
+import rs.formuvia.utils.RabbitConsumer;
 import rs.formuvia.utils.StringUtils;
 
 @Service
@@ -111,8 +110,7 @@ public class SendMailServiceImpl implements SendMailService {
 			sendMailStatus.setError(e);
 			mailLog.setSendTime(LocalDateTime.now());
 			mailLog.setSent(false);
-			mailLog.setErrorText(e.getMessage() + "\n" + Arrays.asList(e.getStackTrace()).stream()
-					.map(a -> a.toString()).collect(Collectors.joining("\n")));
+			mailLog.setErrorText(e.getMessage() + "\n" + RabbitConsumer.createMessageLines(e));
 		}
 
 		try {

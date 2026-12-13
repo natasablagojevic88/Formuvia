@@ -21,6 +21,10 @@ import lombok.Setter;
 		"name" }, name = "rabbit_server_name_unique"))
 public class RabbitServer {
 
+	public RabbitServer(UUID id) {
+		this.id = id;
+	}
+
 	@Id
 	private UUID id;
 

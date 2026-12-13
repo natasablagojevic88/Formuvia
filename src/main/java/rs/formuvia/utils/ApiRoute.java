@@ -65,6 +65,9 @@ public class ApiRoute {
 	public static final String modelJob = "/model/job";
 	public static final String modelProcessList = "/model/process/list/{modelId}/{id}";
 	public static final String modelProcessPreview = "/model/process/list/{processId}";
+	public static final String modelProcessRabbitmqList = "/model/rabbitmq/list/{modelId}";
+	public static final String modelProcessRabbitmq = "/model/rabbitmq";
+	public static final String modelProcessRabbitmqId = "/model/rabbitmq/{id}";
 
 	public static final String fileUpload = "/file-upload";
 

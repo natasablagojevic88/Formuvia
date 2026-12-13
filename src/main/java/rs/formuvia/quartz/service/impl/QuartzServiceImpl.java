@@ -23,6 +23,7 @@ import rs.formuvia.quartz.dto.JobItemDTO;
 import rs.formuvia.quartz.jobs.ClearTokenJob;
 import rs.formuvia.quartz.jobs.DatabaseListenCheckConnectionJob;
 import rs.formuvia.quartz.jobs.DatabaseListenJob;
+import rs.formuvia.quartz.jobs.RabbitConsumerSyncAll;
 import rs.formuvia.quartz.service.QuartzService;
 import rs.formuvia.quartz.utils.JobItemUpdate;
 import rs.formuvia.utils.StaticData;
@@ -45,6 +46,8 @@ public class QuartzServiceImpl implements QuartzService {
 	private final String QUARTZ_PROPERTIES_FILE = "quartz-database.properties";
 	private final String CLEAR_TOKEN_CRON = "token.clear.cron";
 	private final String CLEAR_TOKEN_NAME = "token.clear";
+	private final String RABBIT_SYNC_JOB_NAME = "rabbitSyncListen";
+	private final String RABBIT_SYNC_LISTEN_CRON = "rabbit.sync.listener";
 
 	@Override
 	public void initScheduler() {
@@ -54,6 +57,7 @@ public class QuartzServiceImpl implements QuartzService {
 			DatabaseListenCheckConnectionJob.checkConnection();
 			initDatabaseListen();
 			initDatabaseListenCheckConnection();
+			initRabbitListener();
 
 			if (!Boolean.valueOf(StaticData.appProperties.getProperty(QUARTZ_DATABASE_START))) {
 				return;
@@ -78,7 +82,7 @@ public class QuartzServiceImpl implements QuartzService {
 
 	private void loadReportJob() {
 		for (JobItemDTO jobItem : StaticData.jobItems) {
-			JobItemUpdate.loadJob(jobItem,false);
+			JobItemUpdate.loadJob(jobItem, false);
 		}
 
 	}
@@ -114,6 +118,21 @@ public class QuartzServiceImpl implements QuartzService {
 				.withIdentity(DATABASE_LISTEN_CHECK_CONNECTION_NAME, DATABASE_LISTEN_GROUP)
 				.withSchedule(CronScheduleBuilder
 						.cronSchedule(StaticData.appProperties.getProperty(DATABASE_LISTEN_CHECK_CONNECTION_CRON)))
+				.build();
+		try {
+			StaticData.localScheduler.scheduleJob(jobDetail, trigger);
+		} catch (SchedulerException e) {
+			this.logger.error(e.getMessage(), e);
+		}
+	}
+
+	private void initRabbitListener() {
+		JobDetail jobDetail = JobBuilder.newJob(RabbitConsumerSyncAll.class).storeDurably()
+				.withIdentity(RABBIT_SYNC_JOB_NAME, RABBIT_SYNC_JOB_NAME).build();
+		Trigger trigger = TriggerBuilder.newTrigger().forJob(jobDetail)
+				.withIdentity(RABBIT_SYNC_JOB_NAME, RABBIT_SYNC_JOB_NAME)
+				.withSchedule(
+						CronScheduleBuilder.cronSchedule(StaticData.appProperties.getProperty(RABBIT_SYNC_LISTEN_CRON)))
 				.build();
 		try {
 			StaticData.localScheduler.scheduleJob(jobDetail, trigger);

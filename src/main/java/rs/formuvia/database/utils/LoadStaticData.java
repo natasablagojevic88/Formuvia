@@ -27,6 +27,7 @@ import rs.formuvia.model.dto.ModelDTO;
 import rs.formuvia.model.dto.ModelFileDTO;
 import rs.formuvia.model.dto.ModelJasperDTO;
 import rs.formuvia.model.dto.ModelProcedureDTO;
+import rs.formuvia.model.dto.ModelRabbitDTO;
 import rs.formuvia.model.dto.ModelTriggerDTO;
 import rs.formuvia.model.service.impl.ModelPreviewServiceImpl;
 import rs.formuvia.model.utils.UpdateColumnModel;
@@ -69,6 +70,7 @@ public class LoadStaticData implements ExecuteQuery<Void> {
 		StaticData.bpmItemsChangeColumns = this.databaseService.findAll(null, BpmItemChangeColumnDTO.class, connection);
 		StaticData.bpmGroupUsers = this.databaseService.findAll(null, BpmGroupUserDTO.class, connection);
 		StaticData.rabbitmqs = this.databaseService.findAll(null, RabbitServerDTO.class, connection);
+		StaticData.rabbitmqModels = this.databaseService.findAll(null, ModelRabbitDTO.class, connection);
 
 		Set<UUID> columnsWithCodebook = columnWithCodebook();
 		for (UUID modelId : columnsWithCodebook) {

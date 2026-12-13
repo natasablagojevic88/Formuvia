@@ -9,11 +9,13 @@ import java.util.stream.Collectors;
 
 import org.jvnet.hk2.annotations.Service;
 import org.modelmapper.ModelMapper;
+import org.modelmapper.PropertyMap;
 
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.core.Context;
+import rs.formuvia.administration.entity.RabbitServer;
 import rs.formuvia.common.dto.ComboboxDTO;
 import rs.formuvia.common.service.FunctionListService;
 import rs.formuvia.common.service.ResourceBundleService;
@@ -22,16 +24,20 @@ import rs.formuvia.database.enums.SearchOperation;
 import rs.formuvia.database.service.DatabaseService;
 import rs.formuvia.database.utils.DatabaseFilter;
 import rs.formuvia.database.utils.DatabaseParameter;
+import rs.formuvia.database.utils.DatabaseTable;
 import rs.formuvia.exceptions.CommonException;
 import rs.formuvia.exceptions.UniqueException;
 import rs.formuvia.model.dto.ModelDTO;
 import rs.formuvia.model.dto.ModelExtendedDTO;
 import rs.formuvia.model.dto.ModelJasperDTO;
 import rs.formuvia.model.dto.ModelProcedureDTO;
+import rs.formuvia.model.dto.ModelRabbitDTO;
 import rs.formuvia.model.dto.ModelTreeDTO;
 import rs.formuvia.model.dto.ModelTriggerDTO;
 import rs.formuvia.model.entity.Model;
 import rs.formuvia.model.entity.ModelProcedure;
+import rs.formuvia.model.entity.ModelRabbit;
+import rs.formuvia.model.enums.ModelType;
 import rs.formuvia.model.service.ModelService;
 import rs.formuvia.model.utils.CreateModelListOfValuesColumns;
 import rs.formuvia.model.utils.DeleteModel;
@@ -40,6 +46,8 @@ import rs.formuvia.model.utils.DeleteModelTrigger;
 import rs.formuvia.model.utils.UpdateModel;
 import rs.formuvia.model.utils.UpdateModelJasper;
 import rs.formuvia.model.utils.UpdateModelTrigger;
+import rs.formuvia.utils.RabbitConnection;
+import rs.formuvia.utils.RabbitListen;
 import rs.formuvia.utils.StaticData;
 import rs.formuvia.utils.StringUtils;
 
@@ -194,4 +202,103 @@ public class ModelServiceImpl implements ModelService {
 		this.databaseService.executeQuery(deleteModelJasper);
 	}
 
+	@Override
+	public DatabaseTable<ModelRabbitDTO> getRabbitList(DatabaseParameter databaseParameter, UUID modelId) {
+		databaseParameter.getFilters().add(DatabaseFilter.valueOf("modelId", modelId.toString()));
+		return this.databaseService.createTable(databaseParameter, ModelRabbitDTO.class);
+	}
+
+	@Override
+	public ModelRabbitDTO getUpdateRabbit(ModelRabbitDTO modelRabbitDTO) {
+		ModelRabbit modelRabbit = StringUtils.isNull(modelRabbitDTO.getId()) ? new ModelRabbit()
+				: this.databaseService.findById(modelRabbitDTO.getId(), ModelRabbit.class);
+
+		Model model = this.databaseService.findById(modelRabbitDTO.getModelId(), Model.class);
+
+		if (!model.getType().equals(ModelType.TABLE))
+			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "onlyTableAllowInRabbit", model.getId());
+
+		DatabaseParameter databaseParameterUnique = DatabaseParameter.singleFilter(new DatabaseFilter[] {
+				DatabaseFilter.valueOf("rabbitServerId", modelRabbitDTO.getRabbitServerId().toString()),
+				DatabaseFilter.valueOf("queue", modelRabbitDTO.getQueue()) });
+
+		if (StringUtils.notNull(modelRabbitDTO.getId())) {
+			databaseParameterUnique.getFilters()
+					.add(DatabaseFilter.valueOf("id", SearchOperation.NOT_EQUALS, modelRabbitDTO.getId().toString()));
+		} else {
+			modelRabbit.setRoute(modelRabbitDTO.getRoute());
+			modelRabbit.setExchange(modelRabbitDTO.getExchange());
+			modelRabbit.setQueue(modelRabbitDTO.getQueue());
+			modelRabbit.setRabbitServer(new RabbitServer(modelRabbitDTO.getRabbitServerId()));
+		}
+
+		if (this.databaseService.exists(databaseParameterUnique, ModelRabbitDTO.class))
+			throw new UniqueException(UniqueException.findFieldFromList(ModelRabbitDTO.class, "queue"),
+					modelRabbitDTO.getQueue());
+
+		databaseParameterUnique = DatabaseParameter.singleFilter(new DatabaseFilter[] {
+				DatabaseFilter.valueOf("rabbitServerId", modelRabbitDTO.getRabbitServerId().toString()),
+				DatabaseFilter.valueOf("exchange", modelRabbitDTO.getExchange()) });
+
+		if (StringUtils.notNull(modelRabbitDTO.getId()))
+			databaseParameterUnique.getFilters()
+					.add(DatabaseFilter.valueOf("id", SearchOperation.NOT_EQUALS, modelRabbitDTO.getId().toString()));
+
+		if (this.databaseService.exists(databaseParameterUnique, ModelRabbitDTO.class))
+			throw new UniqueException(UniqueException.findFieldFromList(ModelRabbitDTO.class, "exchange"),
+					modelRabbitDTO.getExchange());
+
+		customModelMapperRabbit().map(modelRabbitDTO, modelRabbit);
+
+		modelRabbit = this.databaseService.save(modelRabbit);
+		ModelRabbitDTO modelRabbitDTOOUT = getRabbit(modelRabbit.getId());
+
+		new Thread(() -> {
+			RabbitConnection.createBidding(modelRabbitDTOOUT);
+
+			if (modelRabbitDTOOUT.getActive()) {
+				RabbitListen.createListen(modelRabbitDTOOUT);
+			} else {
+				RabbitListen.stop(modelRabbitDTOOUT.getId());
+				RabbitConnection.deleteBidding(modelRabbitDTOOUT);
+			}
+		}).start();
+
+		return modelRabbitDTOOUT;
+	}
+
+	private ModelMapper customModelMapperRabbit() {
+		ModelMapper modelMapper = new ModelMapper();
+		modelMapper.addMappings(new PropertyMap<ModelRabbitDTO, ModelRabbit>() {
+
+			@Override
+			protected void configure() {
+				skip(destination.getExchange());
+				skip(destination.getQueue());
+				skip(destination.getRoute());
+				skip(destination.getRabbitServer());
+
+			}
+		});
+		return modelMapper;
+	}
+
+	@Override
+	public ModelRabbitDTO getRabbit(UUID id) {
+		ModelRabbit modelRabbit = this.databaseService.findById(id, ModelRabbit.class);
+		return this.modelMapper.map(modelRabbit, ModelRabbitDTO.class);
+	}
+
+	@Override
+	public void getRabbitDelete(UUID id) {
+		ModelRabbit modelRabbit = this.databaseService.findById(id, ModelRabbit.class);
+		this.databaseService.delete(modelRabbit);
+
+		new Thread(() -> {
+			RabbitListen.stop(modelRabbit.getId());
+			RabbitConnection.deleteBidding(this.modelMapper.map(modelRabbit, ModelRabbitDTO.class));
+
+		}).start();
+
+	}
 }

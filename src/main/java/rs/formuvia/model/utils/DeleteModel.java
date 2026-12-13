@@ -16,9 +16,12 @@ import rs.formuvia.database.utils.DatabaseFilter;
 import rs.formuvia.database.utils.DatabaseParameter;
 import rs.formuvia.database.utils.ExecuteQuery;
 import rs.formuvia.exceptions.CommonException;
+import rs.formuvia.model.dto.ModelRabbitDTO;
 import rs.formuvia.model.entity.Model;
 import rs.formuvia.model.entity.ModelJasper;
 import rs.formuvia.model.enums.ModelType;
+import rs.formuvia.utils.RabbitConnection;
+import rs.formuvia.utils.RabbitListen;
 import rs.formuvia.utils.StaticData;
 
 @RequiredArgsConstructor
@@ -34,6 +37,9 @@ public class DeleteModel implements ExecuteQuery<Void> {
 	@Override
 	public Void execute(Connection connection) throws Exception {
 		Model model = this.databaseService.findById(id, Model.class, connection);
+		List<ModelRabbitDTO> modelRabbitDTOs = this.databaseService.findAll(
+				DatabaseParameter.valueOf(DatabaseFilter.valueOf("modelId", id.toString())), ModelRabbitDTO.class,
+				connection);
 
 		List<ModelJasper> modelJaspers = this.databaseService.findAll(
 				DatabaseParameter.valueOf(DatabaseFilter.valueOf("model", model.getId().toString())), ModelJasper.class,
@@ -62,6 +68,18 @@ public class DeleteModel implements ExecuteQuery<Void> {
 					preparedStatement.close();
 					StaticData.modelsToListen.removeIf(a -> a.equals(id));
 					StaticData.modelCodebook.remove(id);
+				} catch (Exception e) {
+					logger.error(e.getMessage(), e);
+				}
+			}).start();
+
+			new Thread(() -> {
+				try {
+					for (ModelRabbitDTO modelRabbitDTO : modelRabbitDTOs) {
+						RabbitListen.stop(modelRabbitDTO.getId());
+						RabbitConnection.deleteBidding(modelRabbitDTO);
+					}
+
 				} catch (Exception e) {
 					logger.error(e.getMessage(), e);
 				}

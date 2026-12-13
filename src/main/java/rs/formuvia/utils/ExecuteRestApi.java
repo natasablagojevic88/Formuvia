@@ -31,7 +31,7 @@ public class ExecuteRestApi implements ExecuteQuery<Response> {
 	private final TrackAction trackAction;
 	private final UUID dataId;
 
-	private DatabaseService databaseService = new DatabaseServiceImpl();
+	private static DatabaseService databaseService = new DatabaseServiceImpl();
 
 	public ExecuteRestApi(HttpServletRequest httpServletRequest, UUID id, LinkedHashMap<String, Object> body,
 			TrackAction trackAction, UUID dataId) {
@@ -46,7 +46,7 @@ public class ExecuteRestApi implements ExecuteQuery<Response> {
 	public Response execute(Connection connection) throws Exception {
 		RestApi restApi;
 		try {
-			restApi = this.databaseService.findById(id, RestApi.class, connection);
+			restApi = databaseService.findById(id, RestApi.class, connection);
 		} catch (NoDataFoundException e) {
 			throw new WebhookUnauthorizeException();
 		}
@@ -97,10 +97,10 @@ public class ExecuteRestApi implements ExecuteQuery<Response> {
 
 	private Response getResultReport(UUID reportId, LinkedHashMap<String, Object> body, Connection connection) {
 		ExecuteReportJson executeReportJson = new ExecuteReportJson(httpServletRequest, body, reportId);
-		return this.databaseService.executeQuery(executeReportJson, connection);
+		return databaseService.executeQuery(executeReportJson, connection);
 	}
 
-	private Response getResultModel(HttpServletRequest httpServletRequest, LinkedHashMap<String, Object> body,
+	public static Response getResultModel(HttpServletRequest httpServletRequest, LinkedHashMap<String, Object> body,
 			Connection connection, UUID modelId, TrackAction trackAction) {
 
 		if (trackAction.equals(TrackAction.INSERT)
@@ -114,7 +114,7 @@ public class ExecuteRestApi implements ExecuteQuery<Response> {
 		if (TrackAction.UPDATE.equals(trackAction)) {
 			ObjectRow objectRow = new ObjectRow(httpServletRequest,
 					UUID.fromString(body.get(SqlQueryWriterServiceImpl.defaultIdColumn).toString()), modelId, false);
-			LinkedHashMap<String, Object> currentRow = this.databaseService.executeQuery(objectRow, connection);
+			LinkedHashMap<String, Object> currentRow = databaseService.executeQuery(objectRow, connection);
 
 			Iterator<String> itr = currentRow.keySet().iterator();
 			while (itr.hasNext()) {
@@ -128,15 +128,16 @@ public class ExecuteRestApi implements ExecuteQuery<Response> {
 		}
 
 		UpdateObject updateObject = new UpdateObject(httpServletRequest, body, modelId, false, false);
-		LinkedHashMap<String, Object> response = this.databaseService.executeQuery(updateObject, connection);
+		LinkedHashMap<String, Object> response = databaseService.executeQuery(updateObject, connection);
 
 		return Response.ok(response, MediaType.APPLICATION_JSON).build();
 	}
 
-	private Response getResultModelDelete(HttpServletRequest httpServletRequest, UUID dataId, Connection connection,
-			UUID modelId) {
-		DeleteObject deleteObject = new DeleteObject(this.httpServletRequest, modelId, dataId, false);
-		this.databaseService.executeQuery(deleteObject, connection);
+	public static Response getResultModelDelete(HttpServletRequest httpServletRequest, UUID dataId,
+			Connection connection, UUID modelId) {
+		DeleteObject deleteObject = new DeleteObject(httpServletRequest, modelId, dataId, false);
+		databaseService.executeQuery(deleteObject, connection);
+
 		return Response.noContent().build();
 	}
 

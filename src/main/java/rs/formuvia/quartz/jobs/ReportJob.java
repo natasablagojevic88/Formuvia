@@ -65,6 +65,7 @@ import rs.formuvia.report.service.impl.ReportPreviewServiceImpl;
 import rs.formuvia.report.utils.ExecuteReportJson;
 import rs.formuvia.utils.CustomDefaultExceptionMapper;
 import rs.formuvia.utils.RabbitConnection;
+import rs.formuvia.utils.RabbitConsumer;
 import rs.formuvia.utils.StaticData;
 import rs.formuvia.utils.StringUtils;
 
@@ -178,16 +179,14 @@ public class ReportJob implements Job {
 			jobLog.setEndTime(LocalDateTime.now());
 			jobLog.setStatus(isSuccefull ? JobLogStatus.SUCCESS : JobLogStatus.FAIL);
 			if (exception != null) {
-				String message = exception.getMessage() + "\n";
-				message += Arrays.asList(exception.getStackTrace()).stream().filter(a -> a != null)
-						.map(a -> a.toString() + "\n").collect(Collectors.joining());
-				jobLog.setErrorText(message);
+				jobLog.setErrorText(RabbitConsumer.getMessageFromMapper(exception) + "\n"
+						+ RabbitConsumer.createMessageLines(exception));
 			}
 			this.databaseService.save(jobLog);
 
 			if (!isSuccefull)
 				if (StringUtils.hasText(jobItem.getErrorReceive()) && StringUtils.notNull(jobItem.getSmtp())) {
-					String message = exception.getMessage() + "<br>";
+					String message = RabbitConsumer.getMessageFromMapper(exception) + "<br>";
 					message += Arrays.asList(exception.getStackTrace()).stream().filter(a -> a != null)
 							.map(a -> a.toString() + "<br>").collect(Collectors.joining());
 					this.sendMailService.sendMail(jobItem.getSmtp(), jobItem.getErrorReceive(),
@@ -401,8 +400,7 @@ public class ReportJob implements Job {
 				throw new WebApplicationException(e);
 			}
 		} else if (jobItem.getJobType().equals(JobType.RABBITMQ_SEND)) {
-			RabbitServerDTO rabbitConnection = StaticData.rabbitmqs.stream()
-					.filter(a -> a.getId().equals(jobItem.getRabbitServer().getId())).findFirst().get();
+			RabbitServerDTO rabbitConnection = findRabbitServerDTO(jobItem.getRabbitServer().getId());
 			Connection connection = RabbitConnection.getConnection(rabbitConnection);
 			if (connection == null)
 				throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "rabbitConnectionFailed",
@@ -421,6 +419,10 @@ public class ReportJob implements Job {
 			});
 
 		}
+	}
+
+	public static RabbitServerDTO findRabbitServerDTO(UUID id) {
+		return StaticData.rabbitmqs.stream().filter(a -> a.getId().equals(id)).findFirst().get();
 	}
 
 	private void sendRabbitMessage(Connection connection, UUID jobLogId, JobItem jobItem, String jsonText) {
@@ -601,4 +603,5 @@ public class ReportJob implements Job {
 		}
 		return parameters;
 	}
+
 }

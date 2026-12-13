@@ -199,6 +199,9 @@ public class CreateDatabaseTable<C> implements ExecuteQuery<DatabaseTable<C>> {
 			return StaticData.bpmModels.stream().map(a -> new ComboboxDTO(a.getId(), a.getName())).toList();
 		case listen_rabbit_server:
 			return StaticData.rabbitmqs.stream().map(a -> new ComboboxDTO(a.getId(), a.getName())).toList();
+		case listen_model_rabbit:
+			return StaticData.rabbitmqModels.stream()
+					.map(a -> new ComboboxDTO(a.getId(), a.getModelName() + " - " + a.getRabbitServerName())).toList();
 
 		}
 

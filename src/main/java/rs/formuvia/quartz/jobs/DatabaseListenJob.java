@@ -34,6 +34,7 @@ import rs.formuvia.model.dto.ModelDTO;
 import rs.formuvia.model.dto.ModelFileDTO;
 import rs.formuvia.model.dto.ModelJasperDTO;
 import rs.formuvia.model.dto.ModelProcedureDTO;
+import rs.formuvia.model.dto.ModelRabbitDTO;
 import rs.formuvia.model.dto.ModelTriggerDTO;
 import rs.formuvia.model.utils.UpdateColumnModel;
 import rs.formuvia.quartz.dto.JobItemDTO;
@@ -43,6 +44,7 @@ import rs.formuvia.report.dto.ReportGroupDTO;
 import rs.formuvia.report.dto.ReportParameterDTO;
 import rs.formuvia.utils.DatabaseListen;
 import rs.formuvia.utils.RabbitConnection;
+import rs.formuvia.utils.RabbitListen;
 import rs.formuvia.utils.StaticData;
 import rs.formuvia.utils.StringUtils;
 import rs.formuvia.websocket.NotificationWebSocket;
@@ -149,6 +151,11 @@ public class DatabaseListenJob implements Job {
 						case listen_rabbit_server:
 							StaticData.rabbitmqs = this.databaseService.findAll(null, RabbitServerDTO.class);
 							RabbitConnection.openAll();
+							RabbitListen.syncAll();
+							break;
+						case listen_model_rabbit:
+							StaticData.rabbitmqModels = this.databaseService.findAll(null, ModelRabbitDTO.class);
+							RabbitListen.syncAll();
 							break;
 
 						}

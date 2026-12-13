@@ -54,7 +54,7 @@ public class ExecuteRestApiController {
 					@ApiResponse(responseCode = "200", description = "The record as it was stored", content = @Content(mediaType = MediaType.APPLICATION_JSON)),
 					@ApiResponse(responseCode = "401", description = "The same answer as for adding a record: no such key, a wrong key, or the certificate is missing", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
 					@ApiResponse(responseCode = "400", description = "The key belongs to a report or may not change records, there is no body, the body has no id, no record with that id in the table, a value of the wrong type, a required column is empty, or the record has a process still running", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))) })
-	public Response getExecuteRestApiUodate(LinkedHashMap<String, Object> body,
+	public Response getExecuteRestApiUpdate(LinkedHashMap<String, Object> body,
 			@Parameter(description = "Identifier of the key", required = true) @PathParam("id") UUID id) {
 		return executeRestApiService.getExecuteRestApi(id, body, TrackAction.UPDATE, null);
 	}

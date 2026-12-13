@@ -14,6 +14,8 @@ import java.util.concurrent.LinkedBlockingQueue;
 
 import org.quartz.Scheduler;
 
+import com.rabbitmq.client.Channel;
+
 import jakarta.json.bind.Jsonb;
 import jakarta.json.bind.JsonbBuilder;
 import jakarta.websocket.Session;
@@ -36,6 +38,7 @@ import rs.formuvia.model.dto.ModelDTO;
 import rs.formuvia.model.dto.ModelFileDTO;
 import rs.formuvia.model.dto.ModelJasperDTO;
 import rs.formuvia.model.dto.ModelProcedureDTO;
+import rs.formuvia.model.dto.ModelRabbitDTO;
 import rs.formuvia.model.dto.ModelTriggerDTO;
 import rs.formuvia.quartz.dto.JobItemDTO;
 import rs.formuvia.quartz.dto.WebhookDTO;
@@ -62,6 +65,7 @@ public class StaticData {
 	public static Connection postgresAppenderConnection;
 	public static List<MenuInfo> menuInfos = new ArrayList<>();
 	public static Map<UUID, com.rabbitmq.client.Connection> rabbitConnections = new ConcurrentHashMap<>();
+	public static Map<UUID, Channel> rabbitChannels = new ConcurrentHashMap<>();
 
 	public static volatile List<AppUser> appUsers = new ArrayList<>();
 	public static volatile List<AppUserRoleDTO> appUserRoles = new ArrayList<>();
@@ -87,6 +91,7 @@ public class StaticData {
 	public static volatile List<BpmItemChangeColumnDTO> bpmItemsChangeColumns = new ArrayList<>();
 	public static volatile List<BpmGroupUserDTO> bpmGroupUsers = new ArrayList<>();
 	public static volatile List<RabbitServerDTO> rabbitmqs = new ArrayList<>();
+	public static volatile List<ModelRabbitDTO> rabbitmqModels = new ArrayList<>();
 
 	public static volatile Map<UUID, List<ComboboxDTO>> modelCodebook = new ConcurrentHashMap<>();
 	public static volatile Set<UUID> modelsToListen = ConcurrentHashMap.newKeySet();

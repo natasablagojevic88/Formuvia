@@ -27,6 +27,7 @@ import rs.formuvia.model.dto.ModelDTO;
 import rs.formuvia.model.dto.ModelExtendedDTO;
 import rs.formuvia.model.dto.ModelJasperDTO;
 import rs.formuvia.model.dto.ModelProcedureDTO;
+import rs.formuvia.model.dto.ModelRabbitDTO;
 import rs.formuvia.model.dto.ModelTreeDTO;
 import rs.formuvia.model.dto.ModelTriggerDTO;
 import rs.formuvia.model.service.ModelService;
@@ -89,7 +90,7 @@ public class ModelController {
 	@DELETE
 	@Path(ApiRoute.modelId)
 	@RolesAllowed(RoleList.ADMIN)
-	@Operation(summary = "Delete model item", description = "Deletes a menu or a table. An item that still has child items cannot be deleted; delete the children first. Deleting a TABLE also drops the table from the database together with all its data, which cannot be undone. The response body is empty.", responses = {
+	@Operation(summary = "Delete model item", description = "Deletes a menu or a table. An item that still has child items cannot be deleted; delete the children first. Deleting a TABLE also drops the table from the database together with all its data, which cannot be undone. Its RabbitMQ links go with it, and afterwards, in the background, their queues (with the messages still in them) and exchanges are deleted on the RabbitMQ server; a server that cannot be reached is only written to the log. The response body is empty.", responses = {
 			@ApiResponse(responseCode = "204", description = "Item deleted"),
 			@ApiResponse(responseCode = "400", description = "Item does not exist or still has child items", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
 			@ApiResponse(responseCode = "401", description = "No valid session", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
@@ -225,5 +226,61 @@ public class ModelController {
 			@ApiResponse(responseCode = "403", description = "Current user does not have the admin role", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))) })
 	public Response getJobUpdate(@Valid JobItemDTO jobItemDTO) {
 		return Response.ok(reportService.getJobUpdate(jobItemDTO, false, true)).build();
+	}
+
+	@POST
+	@Produces(MediaType.APPLICATION_JSON)
+	@Path(ApiRoute.modelProcessRabbitmqList)
+	@RolesAllowed(RoleList.ADMIN)
+	@Operation(summary = "List RabbitMQ links of a table", description = "Returns one page of the links between the given table of the model and RabbitMQ queues; the table from the path is added to the filters, so a link of another table never comes back. A link names the RabbitMQ server, the queue, the exchange and the routing key the queue is bound by, and whether a message may add, change or delete records of the table. Request: pageIndex (zero-based), pageSize, filters and orders over ModelRabbitDTO fields. Response: name (translated table title), column, allColumns (every ModelRabbitDTO field with its translated label), list, total and numberOfPages.", requestBody = @RequestBody(description = "Page, page size, filters and sort order", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = DatabaseParameter.class))), responses = {
+			@ApiResponse(responseCode = "200", description = "Page of RabbitMQ links of the table", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = DatabaseTable.class))),
+			@ApiResponse(responseCode = "400", description = "Unknown field or invalid value in a filter or sort", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
+			@ApiResponse(responseCode = "401", description = "No valid session", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
+			@ApiResponse(responseCode = "403", description = "Current user does not have the admin role", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))) })
+	public Response getRabbitList(DatabaseParameter databaseParameter,
+			@Parameter(description = "Identifier of the table of the model whose RabbitMQ links are listed", required = true) @PathParam("modelId") UUID modelId) {
+		return Response.ok(modelService.getRabbitList(databaseParameter, modelId)).build();
+	}
+
+	@POST
+	@Produces(MediaType.APPLICATION_JSON)
+	@Consumes(MediaType.APPLICATION_JSON)
+	@Path(ApiRoute.modelProcessRabbitmq)
+	@RolesAllowed(RoleList.ADMIN)
+	@Operation(summary = "Create or update a RabbitMQ link of a table", description = "Ties a table of the model to a queue on a RabbitMQ server. Creates a new link when id is empty, otherwise changes the one with that id. rabbitServerId, modelId (a table, not a menu), queue, exchange and route (the routing key the queue is bound by) are required, and so are canInsert, canUpdate and canDelete, which say whether a message may add, change or delete records of the table. A queue and an exchange of one server each belong to one link only. The server, queue, exchange and routing key are taken from a new link only; when a link is changed, the values sent for them are ignored and the stored ones stay. After saving, in the background, the queue (a durable queue with the default type of the virtual host) and the exchange (a durable direct exchange) are created on the RabbitMQ server when they do not exist yet, and the queue is bound to the exchange by the routing key; the answer does not wait for that, and a server that cannot be reached or refuses is only written to the log. Returns the saved link.", requestBody = @RequestBody(description = "RabbitMQ link of a table; id empty for a new one", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ModelRabbitDTO.class))), responses = {
+			@ApiResponse(responseCode = "200", description = "Link saved", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ModelRabbitDTO.class))),
+			@ApiResponse(responseCode = "400", description = "A required value is missing, the item of the model is a menu and not a table, the link with the given identifier does not exist, or another link already uses that queue or that exchange of that server", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
+			@ApiResponse(responseCode = "401", description = "No valid session", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
+			@ApiResponse(responseCode = "403", description = "Current user does not have the admin role", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))) })
+	public Response getUpdateRabbit(@Valid ModelRabbitDTO modelRabbitDTO) {
+		return Response.ok(modelService.getUpdateRabbit(modelRabbitDTO)).build();
+	}
+
+	@GET
+	@Produces(MediaType.APPLICATION_JSON)
+	@Path(ApiRoute.modelProcessRabbitmqId)
+	@RolesAllowed(RoleList.ADMIN)
+	@Operation(summary = "Get a RabbitMQ link of a table", description = "Returns one link between a table of the model and a RabbitMQ queue, with the names of the server and of the table.", responses = {
+			@ApiResponse(responseCode = "200", description = "The link", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ModelRabbitDTO.class))),
+			@ApiResponse(responseCode = "400", description = "Link with the given identifier does not exist", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
+			@ApiResponse(responseCode = "401", description = "No valid session", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
+			@ApiResponse(responseCode = "403", description = "Current user does not have the admin role", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))) })
+	public Response getRabbit(
+			@Parameter(description = "Identifier of the RabbitMQ link of the table", required = true) @PathParam("id") UUID id) {
+		return Response.ok(modelService.getRabbit(id)).build();
+	}
+
+	@DELETE
+	@Path(ApiRoute.modelProcessRabbitmqId)
+	@RolesAllowed(RoleList.ADMIN)
+	@Operation(summary = "Delete a RabbitMQ link of a table", description = "Takes the link between a table of the model and a RabbitMQ queue away. Afterwards, in the background, the queue of the link is deleted on the RabbitMQ server together with the messages still in it, and so is the exchange of the link; the answer does not wait for that, and a server that cannot be reached is only written to the log. The response body is empty.", responses = {
+			@ApiResponse(responseCode = "204", description = "Link deleted"),
+			@ApiResponse(responseCode = "400", description = "Link with the given identifier does not exist", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
+			@ApiResponse(responseCode = "401", description = "No valid session", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
+			@ApiResponse(responseCode = "403", description = "Current user does not have the admin role", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))) })
+	public Response getRabbitDelete(
+			@Parameter(description = "Identifier of the RabbitMQ link of the table", required = true) @PathParam("id") UUID id) {
+		modelService.getRabbitDelete(id);
+		return Response.noContent().build();
 	}
 }

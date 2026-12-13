@@ -6,7 +6,6 @@ import java.sql.SQLException;
 import java.sql.Savepoint;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -56,6 +55,7 @@ import rs.formuvia.model.service.impl.ModelPreviewServiceImpl;
 import rs.formuvia.model.utils.ExecuteProcedure;
 import rs.formuvia.model.utils.ObjectRow;
 import rs.formuvia.report.service.impl.ReportPreviewServiceImpl;
+import rs.formuvia.utils.RabbitConsumer;
 import rs.formuvia.utils.StaticData;
 import rs.formuvia.utils.StringUtils;
 
@@ -355,6 +355,7 @@ public class ExecuteProcess implements ExecuteQuery<Void> {
 			connection.releaseSavepoint(savepoint);
 
 		} catch (Exception e) {
+
 			logger.error(e.getMessage(), e);
 			try {
 				connection.rollback(savepoint);
@@ -364,9 +365,8 @@ public class ExecuteProcess implements ExecuteQuery<Void> {
 
 			executeItem.setStatus(BpmExecuteStatus.ERROR);
 			executeItem.setEndTime(LocalDateTime.now());
-			executeItem.setError(e.getMessage());
-			executeItem.setBodyError(
-					Arrays.asList(e.getStackTrace()).stream().map(a -> a.toString()).collect(Collectors.joining("\n")));
+			executeItem.setError(RabbitConsumer.getMessageFromMapper(e));
+			executeItem.setBodyError(RabbitConsumer.createMessageLines(e));
 			executeItem = databaseService.save(executeItem, connection);
 
 			endProcess(executeItem.getProcessExecute().getId(), connection, false);

@@ -1,7 +1,7 @@
 package rs.formuvia.utils;
 
-import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -10,11 +10,14 @@ import javax.net.ssl.SSLContext;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import com.rabbitmq.client.BuiltinExchangeType;
 import com.rabbitmq.client.Channel;
 import com.rabbitmq.client.Connection;
 import com.rabbitmq.client.ConnectionFactory;
 
 import rs.formuvia.administration.dto.RabbitServerDTO;
+import rs.formuvia.model.dto.ModelRabbitDTO;
+import rs.formuvia.quartz.jobs.ReportJob;
 
 public class RabbitConnection {
 	private static Logger logger = LogManager.getLogger(RabbitConnection.class);
@@ -22,6 +25,7 @@ public class RabbitConnection {
 	public final static String RABBIT_SERVER_PREFIX_NAME = "formuvia";
 	private final static String RABBIT_SERVER_SUFIX_DEFAULT = "local";
 	private final static String RABBIT_SERVER_NAME_ENVIROMENT = "HOSTNAME";
+	private final static String SINGLE_CONSUMER = "x-single-active-consumer";
 
 	public static void openAll() {
 		for (UUID id : new ArrayList<>(StaticData.rabbitConnections.keySet()))
@@ -31,22 +35,17 @@ public class RabbitConnection {
 			createConnection(rabbitServerDTO);
 	}
 
-	public static Connection getConnection(RabbitServerDTO rabbitServerDTO) {
+	public synchronized static Connection getConnection(RabbitServerDTO rabbitServerDTO) {
 		if (!checkConnection(rabbitServerDTO.getId()))
 			createConnection(rabbitServerDTO);
 
 		return StaticData.rabbitConnections.get(rabbitServerDTO.getId());
 	}
 
-	public static void createConnection(RabbitServerDTO rabbitServerDTO) {
-		if (checkConnection(rabbitServerDTO.getId())) {
-			try {
-				StaticData.rabbitConnections.get(rabbitServerDTO.getId()).close();
-				StaticData.rabbitConnections.remove(rabbitServerDTO.getId());
-			} catch (IOException e) {
-				logger.error(e.getMessage(), e);
-			}
-		}
+	public synchronized static void createConnection(RabbitServerDTO rabbitServerDTO) {
+		Connection old = StaticData.rabbitConnections.remove(rabbitServerDTO.getId());
+		if (old != null)
+			old.abort(TIMEOUT_MS);
 		ConnectionFactory connectionFactory = new ConnectionFactory();
 		connectionFactory.setHost(rabbitServerDTO.getHost());
 		connectionFactory.setPort(rabbitServerDTO.getPort());
@@ -86,19 +85,96 @@ public class RabbitConnection {
 			closeConnection(rabbitServerDTO.getId());
 	}
 
-	public static void closeConnection(UUID id) {
-		if (!checkConnection(id))
-			return;
+	public synchronized static void closeConnection(UUID id) {
+		Connection old = StaticData.rabbitConnections.remove(id);
+		if (old != null)
+			old.abort(TIMEOUT_MS);
+	}
 
+	public static void createAllQueueAndExchange() {
+		for (ModelRabbitDTO modelRabbit : StaticData.rabbitmqModels)
+			createBidding(modelRabbit);
+	}
+
+	public static void createBidding(ModelRabbitDTO modelRabbitDTO) {
 		try {
-			StaticData.rabbitConnections.get(id).close();
+			RabbitServerDTO rabbitServerDTO = ReportJob.findRabbitServerDTO(modelRabbitDTO.getRabbitServerId());
+
+			Connection connection = getConnection(rabbitServerDTO);
+			if (connection == null) {
+				logger.error("RabbitMQ server " + rabbitServerDTO.getName() + " is not reachable, queue "
+						+ modelRabbitDTO.getQueue() + " is not created");
+				return;
+			}
+
+			if (!checkExistsQueue(connection, modelRabbitDTO.getQueue()))
+				try (Channel channel = connection.createChannel()) {
+
+					channel.queueDeclare(modelRabbitDTO.getQueue(), true, false, false, Map.of(SINGLE_CONSUMER, true));
+				}
+
+			if (!checkExistsExchange(connection, modelRabbitDTO.getExchange()))
+				try (Channel channel = connection.createChannel()) {
+
+					channel.exchangeDeclare(modelRabbitDTO.getExchange(), BuiltinExchangeType.DIRECT, true);
+				}
+
+			try (Channel channel = connection.createChannel()) {
+
+				channel.queueBind(modelRabbitDTO.getQueue(), modelRabbitDTO.getExchange(), modelRabbitDTO.getRoute());
+			}
 
 		} catch (Exception e) {
 			logger.error(e.getMessage(), e);
+		}
+	}
 
+	public static void deleteBidding(ModelRabbitDTO modelRabbitDTO) {
+		try {
+			RabbitServerDTO rabbitServerDTO = ReportJob.findRabbitServerDTO(modelRabbitDTO.getRabbitServerId());
+
+			Connection connection = getConnection(rabbitServerDTO);
+			if (connection == null) {
+				logger.error("RabbitMQ server " + rabbitServerDTO.getName() + " is not reachable, queue "
+						+ modelRabbitDTO.getQueue() + " is not delete");
+				return;
+			}
+
+			if (checkExistsQueue(connection, modelRabbitDTO.getQueue()))
+				try (Channel channel = connection.createChannel()) {
+
+					channel.queueDelete(modelRabbitDTO.getQueue());
+				}
+
+			if (checkExistsExchange(connection, modelRabbitDTO.getExchange()))
+				try (Channel channel = connection.createChannel()) {
+
+					channel.exchangeDelete(modelRabbitDTO.getExchange());
+				}
+
+		} catch (Exception e) {
+			logger.error(e.getMessage(), e);
+		}
+	}
+
+	private static Boolean checkExistsQueue(Connection connection, String queue) {
+		try (Channel channel = connection.createChannel()) {
+			channel.queueDeclarePassive(queue);
+			return true;
+		} catch (Exception e) {
+			return false;
 		}
 
-		StaticData.rabbitConnections.remove(id);
+	}
+
+	private static Boolean checkExistsExchange(Connection connection, String exchange) {
+		try (Channel channel = connection.createChannel()) {
+			channel.exchangeDeclarePassive(exchange);
+			return true;
+		} catch (Exception e) {
+			return false;
+		}
+
 	}
 
 }

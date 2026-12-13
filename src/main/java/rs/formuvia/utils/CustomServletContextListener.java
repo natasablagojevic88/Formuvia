@@ -50,12 +50,15 @@ public class CustomServletContextListener implements ServletContextListener {
 
 		quartzService.initScheduler();
 		RabbitConnection.openAll();
+		RabbitConnection.createAllQueueAndExchange();
+		RabbitListen.createAllListeners();
 	}
 
 	@Override
 	public void contextDestroyed(ServletContextEvent sce) {
 		StaticData.shutingDown = true;
 		quartzService.closeScheduler();
+		RabbitListen.stopAll();
 		RabbitConnection.closeAll();
 		LogManager.shutdown();
 		for (Connection connection : new ArrayList<>(StaticData.allConnections)) {

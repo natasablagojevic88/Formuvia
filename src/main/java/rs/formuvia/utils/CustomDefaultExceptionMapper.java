@@ -17,6 +17,7 @@ import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
 import rs.formuvia.common.service.ResourceBundleService;
 import rs.formuvia.common.service.impl.LoginServiceImpl;
+import rs.formuvia.common.service.impl.ResourceBundleServiceImpl;
 import rs.formuvia.exceptions.CommonException;
 import rs.formuvia.exceptions.ExcelImportException;
 import rs.formuvia.exceptions.ForbiddenException;
@@ -45,7 +46,11 @@ public class CustomDefaultExceptionMapper implements ExceptionMapper<Throwable> 
 	@Override
 	public Response toResponse(Throwable exception) {
 		Exception lastException = getLastException(exception);
-		this.logger.error(this.httpServletRequest.getPathInfo());
+
+		resourceBundleService = resourceBundleService != null ? resourceBundleService : new ResourceBundleServiceImpl();
+
+		if (StringUtils.notNull(this.httpServletRequest))
+			this.logger.error(this.httpServletRequest.getPathInfo());
 
 		if (lastException.getClass().equals(NotNullException.class)) {
 			return toNotNullException((NotNullException) lastException);

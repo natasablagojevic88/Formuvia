@@ -18,6 +18,7 @@ import rs.formuvia.model.entity.ModelColumnCondition;
 import rs.formuvia.model.entity.ModelFile;
 import rs.formuvia.model.entity.ModelJasper;
 import rs.formuvia.model.entity.ModelProcedure;
+import rs.formuvia.model.entity.ModelRabbit;
 import rs.formuvia.model.entity.ModelTrigger;
 import rs.formuvia.quartz.entity.JobItem;
 import rs.formuvia.quartz.entity.Webhook;
@@ -36,7 +37,7 @@ public enum DatabaseListen {
 	listen_bpm_group(BpmGroup.class), listen_bpm_model(BpmModel.class), listen_bpm_item(BpmItem.class),
 	listen_bpm_item_previous(BpmItemPrevious.class), listen_bpm_item_mail_receive(BpmItemMailReceive.class),
 	listen_bpm_item_change_column(BpmItemChangeColumn.class), listen_bpm_group_user(BpmGroupUser.class),
-	listen_rabbit_server(RabbitServer.class);
+	listen_rabbit_server(RabbitServer.class), listen_model_rabbit(ModelRabbit.class);
 
 	public Class<?> entityClass;
 

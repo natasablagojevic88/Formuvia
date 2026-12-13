@@ -6,9 +6,12 @@ import java.util.UUID;
 
 import jakarta.validation.Valid;
 import rs.formuvia.common.dto.ComboboxDTO;
+import rs.formuvia.database.utils.DatabaseParameter;
+import rs.formuvia.database.utils.DatabaseTable;
 import rs.formuvia.model.dto.ModelDTO;
 import rs.formuvia.model.dto.ModelJasperDTO;
 import rs.formuvia.model.dto.ModelProcedureDTO;
+import rs.formuvia.model.dto.ModelRabbitDTO;
 import rs.formuvia.model.dto.ModelTreeDTO;
 import rs.formuvia.model.dto.ModelTriggerDTO;
 
@@ -35,5 +38,13 @@ public interface ModelService {
 	ModelJasperDTO getUpdateModelJasper(ModelJasperDTO modelTriggerDTO);
 
 	void getDeleteModelJasper(UUID id);
+
+	DatabaseTable<ModelRabbitDTO> getRabbitList(DatabaseParameter databaseParameter, UUID modelId);
+
+	ModelRabbitDTO getUpdateRabbit(ModelRabbitDTO modelRabbitDTO);
+
+	ModelRabbitDTO getRabbit(UUID id);
+
+	void getRabbitDelete(UUID id);
 
 }
