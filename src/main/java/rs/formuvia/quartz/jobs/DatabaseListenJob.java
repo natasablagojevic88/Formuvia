@@ -1,6 +1,9 @@
 package rs.formuvia.quartz.jobs;
 
 import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -24,6 +27,7 @@ import rs.formuvia.bpm.dto.BpmItemDTO;
 import rs.formuvia.bpm.dto.BpmItemMailReceiveDTO;
 import rs.formuvia.bpm.dto.BpmItemPreviousDTO;
 import rs.formuvia.bpm.dto.BpmModelDTO;
+import rs.formuvia.common.dto.TranslationDTO;
 import rs.formuvia.common.utils.NotificationListen;
 import rs.formuvia.database.service.DatabaseService;
 import rs.formuvia.database.service.impl.DatabaseServiceImpl;
@@ -156,6 +160,14 @@ public class DatabaseListenJob implements Job {
 						case listen_model_rabbit:
 							StaticData.rabbitmqModels = this.databaseService.findAll(null, ModelRabbitDTO.class);
 							RabbitListen.syncAll();
+							break;
+						case listen_translation:
+							List<TranslationDTO> listTranslation = this.databaseService.findAll(null,
+									TranslationDTO.class);
+							Map<String, TranslationDTO> mapTranslation = new ConcurrentHashMap<>();
+							listTranslation.forEach(a -> mapTranslation.putIfAbsent(a.getCode(), a));
+							StaticData.translation = listTranslation;
+							StaticData.mapTranslation = mapTranslation;
 							break;
 
 						}

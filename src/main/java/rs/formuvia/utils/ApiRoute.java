@@ -157,4 +157,8 @@ public class ApiRoute {
 	public static final String rabbitmqServer = "/rabbitmq-server";
 	public static final String rabbitmqServerId = "/rabbitmq-server/{id}";
 	public static final String rabbitmqServerCheckConnection = "/rabbitmq-server/check-connection/{id}";
+
+	public static final String translationTable = "/translation/table";
+	public static final String translation = "/translation";
+	public static final String translationId = "/translation/{id}";
 }

@@ -13,6 +13,7 @@ import org.jvnet.hk2.annotations.Service;
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.core.Context;
+import rs.formuvia.common.dto.TranslationDTO;
 import rs.formuvia.common.service.CommonService;
 import rs.formuvia.common.service.ResourceBundleService;
 import rs.formuvia.utils.StaticData;
@@ -39,7 +40,7 @@ public class ResourceBundleServiceImpl implements ResourceBundleService {
 	private final String[] RESOURCE_BUNDLE_PATH = new String[] { "error", "dto", "menu", "common", "enum" };
 	private final String RESOURCE_BUNDLE_PREFIX = "resource_bundle_";
 
-	private static volatile URLClassLoader custoUrlLoader;
+	private static volatile URLClassLoader customUrlLoader;
 
 	@Inject
 	private CommonService commonService;
@@ -56,10 +57,35 @@ public class ResourceBundleServiceImpl implements ResourceBundleService {
 
 		Locale locale = commonService.getUserLocale();
 
-		if (custoUrlLoader != null) {
+		TranslationDTO translation = StaticData.mapTranslation.get(key);
+		if (translation != null) {
+			String languageTag = locale.toLanguageTag();
+
+			switch (languageTag) {
+			case "en-US": {
+				if (StringUtils.hasText(translation.getEng()))
+					return translation.getEng();
+				break;
+			}
+			case "sr-Latn-RS": {
+				if (StringUtils.hasText(translation.getSrLatn()))
+					return translation.getSrLatn();
+				break;
+			}
+			case "sr-RS": {
+				if (StringUtils.hasText(translation.getSrCyr()))
+					return translation.getSrCyr();
+				break;
+			}
+
+			}
+
+		}
+
+		if (customUrlLoader != null) {
 			try {
 				ResourceBundle customResourceBundle = ResourceBundle.getBundle(
-						StaticData.appProperties.get(CUSTOM_RESOURCE_FILE_PROP).toString(), locale, custoUrlLoader);
+						StaticData.appProperties.get(CUSTOM_RESOURCE_FILE_PROP).toString(), locale, customUrlLoader);
 				if (customResourceBundle.containsKey(key))
 					return customResourceBundle.getString(key);
 			} catch (Exception e) {
@@ -84,8 +110,8 @@ public class ResourceBundleServiceImpl implements ResourceBundleService {
 			if (file.exists()) {
 				if (file.isDirectory()) {
 					try {
-						custoUrlLoader = new URLClassLoader(new URL[] { file.toURI().toURL() });
-						return custoUrlLoader;
+						customUrlLoader = new URLClassLoader(new URL[] { file.toURI().toURL() });
+						return customUrlLoader;
 					} catch (Exception e) {
 						logger.error(e.getMessage(), e);
 					}

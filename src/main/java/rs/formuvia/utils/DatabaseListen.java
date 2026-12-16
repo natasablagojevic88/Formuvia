@@ -12,6 +12,7 @@ import rs.formuvia.bpm.entity.BpmItemChangeColumn;
 import rs.formuvia.bpm.entity.BpmItemMailReceive;
 import rs.formuvia.bpm.entity.BpmItemPrevious;
 import rs.formuvia.bpm.entity.BpmModel;
+import rs.formuvia.common.entity.Translation;
 import rs.formuvia.model.entity.Model;
 import rs.formuvia.model.entity.ModelColumn;
 import rs.formuvia.model.entity.ModelColumnCondition;
@@ -37,7 +38,8 @@ public enum DatabaseListen {
 	listen_bpm_group(BpmGroup.class), listen_bpm_model(BpmModel.class), listen_bpm_item(BpmItem.class),
 	listen_bpm_item_previous(BpmItemPrevious.class), listen_bpm_item_mail_receive(BpmItemMailReceive.class),
 	listen_bpm_item_change_column(BpmItemChangeColumn.class), listen_bpm_group_user(BpmGroupUser.class),
-	listen_rabbit_server(RabbitServer.class), listen_model_rabbit(ModelRabbit.class);
+	listen_rabbit_server(RabbitServer.class), listen_model_rabbit(ModelRabbit.class),
+	listen_translation(Translation.class);
 
 	public Class<?> entityClass;
 

@@ -3,8 +3,10 @@ package rs.formuvia.database.utils;
 import java.sql.Connection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 import rs.formuvia.administration.dto.AppUserRoleDTO;
@@ -19,6 +21,7 @@ import rs.formuvia.bpm.dto.BpmItemDTO;
 import rs.formuvia.bpm.dto.BpmItemMailReceiveDTO;
 import rs.formuvia.bpm.dto.BpmItemPreviousDTO;
 import rs.formuvia.bpm.dto.BpmModelDTO;
+import rs.formuvia.common.dto.TranslationDTO;
 import rs.formuvia.database.service.DatabaseService;
 import rs.formuvia.database.service.impl.DatabaseServiceImpl;
 import rs.formuvia.model.dto.ModelColumnConditionDTO;
@@ -71,6 +74,12 @@ public class LoadStaticData implements ExecuteQuery<Void> {
 		StaticData.bpmGroupUsers = this.databaseService.findAll(null, BpmGroupUserDTO.class, connection);
 		StaticData.rabbitmqs = this.databaseService.findAll(null, RabbitServerDTO.class, connection);
 		StaticData.rabbitmqModels = this.databaseService.findAll(null, ModelRabbitDTO.class, connection);
+
+		List<TranslationDTO> listTranslation = this.databaseService.findAll(null, TranslationDTO.class, connection);
+		Map<String, TranslationDTO> mapTranslation = new ConcurrentHashMap<>();
+		listTranslation.forEach(a -> mapTranslation.putIfAbsent(a.getCode(), a));
+		StaticData.translation = listTranslation;
+		StaticData.mapTranslation = mapTranslation;
 
 		Set<UUID> columnsWithCodebook = columnWithCodebook();
 		for (UUID modelId : columnsWithCodebook) {
