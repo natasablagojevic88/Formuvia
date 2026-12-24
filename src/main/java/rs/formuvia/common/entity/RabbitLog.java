@@ -13,6 +13,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
+import rs.formuvia.common.enums.RabbitDirection;
 import rs.formuvia.model.entity.ModelRabbit;
 
 @Setter
@@ -24,15 +25,21 @@ public class RabbitLog {
 	@Id
 	private UUID id;
 
-	@JoinColumn(name = "model_rabbit", nullable = false, foreignKey = @ForeignKey(name = "fk_rabbit_log_model_rabbit"))
+	@JoinColumn(name = "model_rabbit", foreignKey = @ForeignKey(name = "fk_rabbit_log_model_rabbit"))
 	@ManyToOne(cascade = CascadeType.REMOVE)
 	private ModelRabbit modelRabbit;
+
+	@Column(name = "rabbit_direct", nullable = false)
+	private RabbitDirection rabbitDirection;
 
 	@Column
 	private String action;
 
 	@Column
 	private String queue;
+
+	@Column(name = "correlation_id")
+	private String correlationId;
 
 	@Column
 	private String exchange;

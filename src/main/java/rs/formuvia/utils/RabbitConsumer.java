@@ -19,6 +19,7 @@ import com.rabbitmq.client.Envelope;
 
 import jakarta.ws.rs.core.MediaType;
 import rs.formuvia.common.entity.RabbitLog;
+import rs.formuvia.common.enums.RabbitDirection;
 import rs.formuvia.common.enums.TrackAction;
 import rs.formuvia.database.service.DatabaseService;
 import rs.formuvia.database.service.impl.DatabaseServiceImpl;
@@ -58,12 +59,16 @@ public class RabbitConsumer extends DefaultConsumer {
 			rabbitLog.setAction(properties.getType());
 			rabbitLog.setBody(new String(body, StandardCharsets.UTF_8));
 
+			rabbitLog.setRabbitDirection(RabbitDirection.RECEIVE);
 			rabbitLog.setExchange(envelope.getExchange());
 			rabbitLog.setRoute(envelope.getRoutingKey());
 			ModelRabbitDTO rabitModel = StaticData.rabbitmqModels.stream()
 					.filter(a -> a.getId().equals(this.modelRabbitId)).findFirst().get();
 			rabbitLog.setQueue(rabitModel.getQueue());
 			rabbitLog.setModelRabbit(new ModelRabbit(modelRabbitId));
+			rabbitLog
+					.setCorrelationId(StringUtils.hasText(properties.getCorrelationId()) ? properties.getCorrelationId()
+							: properties.getMessageId());
 
 			if (!Arrays.asList(TrackAction.values()).stream().map(a -> a.name()).toList()
 					.contains(rabbitLog.getAction()))

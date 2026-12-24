@@ -97,6 +97,12 @@ public class JobItemDTO {
 	@HideInTable
 	private String rabbitRoute;
 
+	@HideInTable
+	private String rabbitReplyTo;
+
+	@HideInTable
+	private String rabbitType;
+
 	@NotEditableInTable
 	@HideInTable
 	private UUID jobCronId;

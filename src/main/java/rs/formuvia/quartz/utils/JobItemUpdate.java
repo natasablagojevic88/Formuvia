@@ -278,12 +278,16 @@ public class JobItemUpdate implements ExecuteQuery<JobItemDTO> {
 				jobItemDTO.setRabbitServerId(null);
 				jobItemDTO.setRabbitExchange(null);
 				jobItemDTO.setRabbitRoute(null);
+				jobItemDTO.setRabbitReplyTo(null);
+				jobItemDTO.setRabbitType(null);
 			}
 
 		} else {
 			jobItemDTO.setRabbitServerId(null);
 			jobItemDTO.setRabbitExchange(null);
 			jobItemDTO.setRabbitRoute(null);
+			jobItemDTO.setRabbitReplyTo(null);
+			jobItemDTO.setRabbitType(null);
 		}
 
 		if (jobItemDTO.getJobType().equals(JobType.SEND_MAIL)) {

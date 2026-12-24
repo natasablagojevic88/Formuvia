@@ -94,6 +94,12 @@ public class JobItem {
 	@Column(name = "rabbit_route")
 	private String rabbitRoute;
 
+	@Column(name = "rabbit_reply_to")
+	private String rabbitReplyTo;
+
+	@Column(name = "rabbit_type")
+	private String rabbitType;
+
 	@JoinColumn(name = "job_cron", nullable = false, foreignKey = @ForeignKey(name = "fk_job_item_cron"))
 	private JobCron jobCron;
 }

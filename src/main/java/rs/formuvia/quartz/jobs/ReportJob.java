@@ -15,11 +15,9 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 import org.apache.commons.io.FileUtils;
@@ -30,12 +28,9 @@ import org.quartz.Job;
 import org.quartz.JobExecutionContext;
 import org.quartz.JobExecutionException;
 
-import com.rabbitmq.client.AMQP;
-import com.rabbitmq.client.Channel;
 import com.rabbitmq.client.Connection;
 
 import jakarta.ws.rs.WebApplicationException;
-import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import rs.formuvia.administration.dto.RabbitServerDTO;
 import rs.formuvia.common.service.SendMailService;
@@ -55,6 +50,7 @@ import rs.formuvia.quartz.entity.JobLog;
 import rs.formuvia.quartz.enums.JobLogStatus;
 import rs.formuvia.quartz.enums.JobType;
 import rs.formuvia.quartz.utils.JobItemUpdate;
+import rs.formuvia.quartz.utils.SendRabbitMessage;
 import rs.formuvia.report.dto.ReportInfoDTO;
 import rs.formuvia.report.dto.ReportInfoParameterDTO;
 import rs.formuvia.report.dto.ReportResultColumnDTO;
@@ -110,7 +106,6 @@ public class ReportJob implements Job {
 
 	private final String ERROR = "NoImport";
 	private final String ERROR_FILE_DELIMITER = ",";
-	private static final int RABBIT_CONFIRM_TIMEOUT_MS = 5000;
 
 	@Override
 	public void execute(JobExecutionContext context) throws JobExecutionException {
@@ -426,25 +421,8 @@ public class ReportJob implements Job {
 	}
 
 	private void sendRabbitMessage(Connection connection, UUID jobLogId, JobItem jobItem, String jsonText) {
-		try (Channel channel = connection.createChannel()) {
-			channel.confirmSelect();
-			AtomicBoolean returned = new AtomicBoolean(false);
-			channel.addReturnListener(_ -> returned.set(true));
-
-			AMQP.BasicProperties properties = new AMQP.BasicProperties.Builder().contentType(MediaType.APPLICATION_JSON)
-					.contentEncoding(StandardCharsets.UTF_8.name()).deliveryMode(2).messageId(jobLogId.toString())
-					.timestamp(new Date()).appId(RabbitConnection.RABBIT_SERVER_PREFIX_NAME).build();
-
-			channel.basicPublish(jobItem.getRabbitExchange(), jobItem.getRabbitRoute(), true, properties,
-					jsonText.getBytes(StandardCharsets.UTF_8));
-			channel.waitForConfirmsOrDie(RABBIT_CONFIRM_TIMEOUT_MS);
-
-			if (returned.get())
-				throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "rabbitNotRouted",
-						jobItem.getRabbitExchange() + " / " + jobItem.getRabbitRoute());
-		} catch (Exception e) {
-			throw new WebApplicationException(e);
-		}
+		SendRabbitMessage sendRabbitMessage = new SendRabbitMessage(connection, jobLogId, jobItem, jsonText);
+		this.databaseService.executeQuery(sendRabbitMessage);
 	}
 
 	private String formatValue(Object value, ReportResultColumnDTO column) {

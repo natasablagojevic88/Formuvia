@@ -299,10 +299,14 @@ class JobItemUpdateTest {
 		job.setFilePath("/srv/export");
 		job.setExportType(JobExportType.CSV);
 		job.setCsvDelimiter(";");
+		job.setRabbitReplyTo("accounting.reply");
+		job.setRabbitType("invoice.daily");
 
 		JobItemDTO saved = save(job);
 		assertEquals("accounting", saved.getRabbitExchange());
 		assertEquals("invoice.created", saved.getRabbitRoute());
+		assertEquals("accounting.reply", saved.getRabbitReplyTo());
+		assertEquals("invoice.daily", saved.getRabbitType());
 		assertNull(saved.getJobOutputType());
 		assertNull(saved.getReceive());
 		assertNull(saved.getMailSubject());
@@ -319,10 +323,14 @@ class JobItemUpdateTest {
 		job.setRabbitServerId(UUID.randomUUID());
 		job.setRabbitExchange("accounting");
 		job.setRabbitRoute("invoice.created");
+		job.setRabbitReplyTo("accounting.reply");
+		job.setRabbitType("invoice.daily");
 
 		JobItemDTO saved = save(job);
 		assertNull(saved.getRabbitServerId());
 		assertNull(saved.getRabbitExchange());
 		assertNull(saved.getRabbitRoute());
+		assertNull(saved.getRabbitReplyTo());
+		assertNull(saved.getRabbitType());
 	}
 }
