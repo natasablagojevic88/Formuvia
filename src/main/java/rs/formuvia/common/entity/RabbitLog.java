@@ -8,6 +8,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.ForeignKey;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -19,7 +20,8 @@ import rs.formuvia.model.entity.ModelRabbit;
 @Setter
 @Getter
 @Entity
-@Table(name = "rabbit_log")
+@Table(name = "rabbit_log", indexes = { @Index(columnList = "correlation_id", name = "rabbit_log_index_correlation_id"),
+		@Index(columnList = "model_rabbit", name = "rabbit_log_model_rabbit_index") })
 public class RabbitLog {
 
 	@Id

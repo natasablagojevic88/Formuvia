@@ -22,7 +22,8 @@ import rs.formuvia.common.enums.TrackAction;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "track", indexes = @Index(columnList = "table_name,data_id", name = "track_index1"))
+@Table(name = "track", indexes = { @Index(columnList = "table_name,data_id", name = "track_index1"),
+		@Index(columnList = "app_user,id", name = "track_index2") })
 public class Track {
 
 	@Id

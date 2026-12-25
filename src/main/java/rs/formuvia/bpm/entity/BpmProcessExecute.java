@@ -7,6 +7,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.ForeignKey;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
@@ -19,7 +20,9 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "bpm_process_execute")
+@Table(name = "bpm_process_execute", indexes = {
+		@Index(columnList = "data_id", name = "bpm_process_execute_data_index"),
+		@Index(columnList = "model", name = "bpm_process_execute_model_index") })
 public class BpmProcessExecute {
 
 	@Id

@@ -8,6 +8,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.ForeignKey;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -23,7 +24,9 @@ import rs.formuvia.bpm.enums.BpmExecuteStatus;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "bpm_process_execute_item")
+@Table(name = "bpm_process_execute_item", indexes = {
+		@Index(columnList = "process_execute", name = "bpm_process_execute_item_index_process"),
+		@Index(columnList = "task_user,bpm_item", name = "bpm_process_execute_item_index2") })
 public class BpmProcessExecuteItem {
 
 	@Id

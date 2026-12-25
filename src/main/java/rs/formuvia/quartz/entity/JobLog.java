@@ -8,6 +8,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.ForeignKey;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -22,7 +23,7 @@ import rs.formuvia.quartz.enums.JobLogStatus;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "job_log")
+@Table(name = "job_log", indexes = @Index(columnList = "job_item,end_time", name = "job_log_index1"))
 public class JobLog {
 
 	@Id
