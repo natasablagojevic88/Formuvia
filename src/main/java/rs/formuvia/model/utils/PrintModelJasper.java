@@ -49,7 +49,7 @@ public class PrintModelJasper implements ExecuteQuery<Response> {
 		File file = DownloadModelFile.createFileFromPath(modelJasper.getFile().getPath(), modelJasper.getId());
 
 		Map<String, Object> parameters = new HashMap<>();
-		parameters.put(SqlQueryWriterServiceImpl.defaultIdColumn, this.id);
+		parameters.put(SqlQueryWriterServiceImpl.defaultIdColumn, this.id.toString());
 		parameters.put(JRParameter.REPORT_LOCALE, this.commonService.getUserLocale());
 		JasperReport jasperReport = (JasperReport) JRLoader.loadObject(file);
 		JasperPrint jasperPrint = JasperFillManager.fillReport(jasperReport, parameters, connection);

@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.reflections.Reflections;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.security.RolesAllowed;
@@ -25,6 +26,7 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
 
 /**
  * Every endpoint is described in /api/openapi.json, the way AppUserController shows: a tag on the controller, a
@@ -113,5 +115,25 @@ class SwaggerTest {
 						wrong.add(name(method) + "(" + parameter.getAnnotation(PathParam.class).value() + ")");
 				}
 		assertNone(wrong, "Path values without @Parameter(description)");
+	}
+
+	@Test
+	void theDescribedMediaTypeIsTheOneTheEndpointProduces() {
+		// Swagger UI sends the described type in Accept, so a type that is not in @Produces is answered with 406
+		List<String> wrong = new ArrayList<>();
+		for (Method method : endpoints) {
+			Produces produces = method.isAnnotationPresent(Produces.class) ? method.getAnnotation(Produces.class)
+					: method.getDeclaringClass().getAnnotation(Produces.class);
+			Operation operation = method.getAnnotation(Operation.class);
+			if (produces == null || operation == null)
+				continue;
+			for (ApiResponse response : operation.responses())
+				if (response.responseCode().startsWith("2"))
+					for (Content content : response.content())
+						if (!content.mediaType().isBlank()
+								&& !Arrays.asList(produces.value()).contains(content.mediaType()))
+							wrong.add(name(method) + " (" + content.mediaType() + ")");
+		}
+		assertNone(wrong, "Endpoints described with a media type they do not produce");
 	}
 }

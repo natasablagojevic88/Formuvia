@@ -24,10 +24,8 @@ import rs.formuvia.database.utils.ExecuteQuery;
 import rs.formuvia.exceptions.CommonException;
 import rs.formuvia.exceptions.NotNullException;
 import rs.formuvia.exceptions.UniqueException;
-import rs.formuvia.model.dto.ModelDTO;
+import rs.formuvia.model.entity.Model;
 import rs.formuvia.model.enums.ModelType;
-import rs.formuvia.model.service.impl.ModelPreviewServiceImpl;
-import rs.formuvia.model.utils.UpdateObject;
 import rs.formuvia.quartz.dto.JobItemDTO;
 import rs.formuvia.quartz.entity.JobCron;
 import rs.formuvia.quartz.entity.JobItem;
@@ -210,8 +208,8 @@ public class JobItemUpdate implements ExecuteQuery<JobItemDTO> {
 			if (!jobItemDTO.getJobType().equals(JobType.IMPORT_FILE))
 				throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "wrongType", jobItemDTO.getJobType());
 
-			ModelDTO modelDTO = ModelPreviewServiceImpl.findModel(jobItemDTO.getModelId());
-			if (!modelDTO.getType().equals(ModelType.TABLE) || UpdateObject.tableHasParent(modelDTO))
+			Model model = this.databaseService.findById(jobItemDTO.getModelId(), Model.class, connection);
+			if (!model.getType().equals(ModelType.TABLE) || model.getParent().getType().equals(ModelType.TABLE))
 				throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "importOnlyTopTable", null);
 		}
 

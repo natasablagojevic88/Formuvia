@@ -47,7 +47,7 @@ public class CreateColumnChange implements ExecuteQuery<LinkedHashMap<String, Ob
 	@Override
 	public LinkedHashMap<String, Object> execute(Connection connection) throws Exception {
 		ModelDTO modelDTO = ModelPreviewServiceImpl.findModel(modelId);
-		this.commonService.checkRole(modelDTO.getUpdateRoleCode());
+		this.commonService.checkRole(new String[] { modelDTO.getUpdateRoleCode(), modelDTO.getAddRoleCode() });
 
 		ModelColumnDTO modelColumnDTO = StaticData.modelColumns.stream()
 				.filter(a -> a.getModelId().equals(this.modelId)).filter(a -> a.getCode().equals(this.columnName))

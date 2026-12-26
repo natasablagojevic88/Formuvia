@@ -15,6 +15,7 @@ import jakarta.ws.rs.WebApplicationException;
 import rs.formuvia.common.dto.JobListDTO;
 import rs.formuvia.common.service.CommonService;
 import rs.formuvia.common.service.JobService;
+import rs.formuvia.common.service.ResourceBundleService;
 import rs.formuvia.database.service.DatabaseService;
 import rs.formuvia.database.service.impl.DatabaseServiceImpl;
 import rs.formuvia.database.utils.DatabaseFilter;
@@ -35,14 +36,18 @@ public class JobServiceImpl implements JobService {
 	@Inject
 	private DatabaseService databaseService;
 
+	@Inject
+	private ResourceBundleService resourceBundleService;
+
 	private final String JOB_LIST_QUERY = "listJobs.sql";
 
 	@Override
 	public List<JobListDTO> getList(UUID id) {
 		Map<Integer, Object> parameters = createParameters(id, null, null, this.commonService);
-
-		return databaseService.executeNativeQuery(commonService.readQueryFromFile(JOB_LIST_QUERY), parameters,
-				JobListDTO.class);
+		List<JobListDTO> list = databaseService.executeNativeQuery(commonService.readQueryFromFile(JOB_LIST_QUERY),
+				parameters, JobListDTO.class);
+		list.forEach(a -> a.setName(this.resourceBundleService.getText(a.getName())));
+		return list;
 	}
 
 	private Map<Integer, Object> createParameters(UUID id, Integer columnSort, Integer limit,
@@ -54,11 +59,13 @@ public class JobServiceImpl implements JobService {
 
 	@Override
 	public List<JobListDTO> getList(UUID id, Integer columnSort, Integer limit, CommonService commonService,
-			Connection connection) {
+			ResourceBundleService resourceBundleService, Connection connection) {
 		Map<Integer, Object> parameters = createParameters(id, columnSort, limit, commonService);
 		DatabaseService databaseService = new DatabaseServiceImpl();
-		return databaseService.executeNativeQuery(commonService.readQueryFromFile(JOB_LIST_QUERY), parameters,
-				JobListDTO.class, connection);
+		List<JobListDTO> list = databaseService.executeNativeQuery(commonService.readQueryFromFile(JOB_LIST_QUERY),
+				parameters, JobListDTO.class, connection);
+		list.forEach(a -> a.setName(resourceBundleService.getText(a.getName())));
+		return list;
 	}
 
 	@Override

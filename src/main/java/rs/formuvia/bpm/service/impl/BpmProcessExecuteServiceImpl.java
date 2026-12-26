@@ -59,6 +59,8 @@ public class BpmProcessExecuteServiceImpl implements BpmProcessExecuteService {
 				.executeNativeQuery(commonService.readQueryFromFile(LIST_TASKS_FILE), parameters, TaskListDTO.class);
 		list.forEach(a -> {
 			a.setTaskName(resourceBundleService.getText(a.getTaskName()));
+			if (a.getBpmGroup() != null)
+				a.setBpmGroup(resourceBundleService.getText(a.getBpmGroup()));
 		});
 		return list;
 	}
@@ -71,7 +73,7 @@ public class BpmProcessExecuteServiceImpl implements BpmProcessExecuteService {
 	@Override
 	public List<TaskListDTO> getListTasks(ResourceBundleService resourceBundleService, CommonService commonService,
 			Integer limit, Connection connection) {
-		Map<Integer, Object> parameters = createParameters(commonService, null);
+		Map<Integer, Object> parameters = createParameters(commonService, limit);
 		DatabaseService databaseService = new DatabaseServiceImpl();
 		List<TaskListDTO> list = databaseService.executeNativeQuery(commonService.readQueryFromFile(LIST_TASKS_FILE),
 				parameters, TaskListDTO.class, connection);
@@ -145,8 +147,8 @@ public class BpmProcessExecuteServiceImpl implements BpmProcessExecuteService {
 		ShowTaskDTO showTaskDTO = new ShowTaskDTO();
 		showTaskDTO.setIsAssigned(bpmProcessExecuteItem.getTaskUser() != null);
 		showTaskDTO.setTaskName(this.resourceBundleService.getText(bpmProcessExecuteItem.getBpmItem().getName()));
-		showTaskDTO.setTaskGroup(
-				bpmProcessExecuteItem.getTaskGroup() == null ? null : bpmProcessExecuteItem.getTaskGroup().getName());
+		showTaskDTO.setTaskGroup(bpmProcessExecuteItem.getTaskGroup() == null ? null
+				: this.resourceBundleService.getText(bpmProcessExecuteItem.getTaskGroup().getName()));
 
 		if (bpmProcessExecuteItem.getTaskUser() != null) {
 			if (!commonService.getUser().getId().equals(bpmProcessExecuteItem.getTaskUser().getId()))
@@ -191,7 +193,7 @@ public class BpmProcessExecuteServiceImpl implements BpmProcessExecuteService {
 	@Override
 	public List<ComboboxDTO> getAllUsers() {
 		List<ComboboxDTO> list = StaticData.appUsers.stream().filter(a -> a.getActive())
-				.map(a -> new ComboboxDTO(a.getId(), a.getUsername() + " - " + a.getUsername() + " " + a.getSurname()))
+				.map(a -> new ComboboxDTO(a.getId(), a.getUsername() + " - " + a.getName() + " " + a.getSurname()))
 				.toList();
 		return list.stream().sorted(Comparator.comparing(ComboboxDTO::getOption)).toList();
 	}

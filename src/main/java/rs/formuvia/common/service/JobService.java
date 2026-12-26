@@ -20,6 +20,6 @@ public interface JobService {
 	DatabaseTable<JobLogDTO> getJobLogs(UUID id, DatabaseParameter databaseParameter);
 
 	List<JobListDTO> getList(UUID id, Integer columnSort, Integer limit, CommonService commonService,
-			Connection connection);
+			ResourceBundleService resourceBundleService, Connection connection);
 
 }

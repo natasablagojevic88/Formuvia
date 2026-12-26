@@ -16,7 +16,6 @@ import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import rs.formuvia.bpm.dto.BpmItemDTO;
@@ -264,11 +263,6 @@ class CreateBpmProcessPreviewTest {
 		assertEquals("Pay the invoice", pay.getItem().getName());
 	}
 
-	@Disabled("""
-			CreateBpmProcessPreview.createItem: previewItem.setItem(itemForPreview(item)) comes before \
-			modelMapper.map(bpmProcessExecuteItemDTO, previewItem), and ModelMapper writes bpmItemName (the name as \
-			stored, not translated) over item.name. A step the run has reached shows its untranslated name. \
-			Fix: call setItem(itemForPreview(item)) after modelMapper.map; then remove @Disabled.""")
 	@Test
 	void theNameOfAStepReachedIsTranslated() throws Throwable {
 		task("invoice.approve");
@@ -279,10 +273,6 @@ class CreateBpmProcessPreviewTest {
 		assertEquals("Approve the invoice", shown.getName());
 	}
 
-	@Disabled("""
-			CreateBpmProcessPreview.createItem, the branch "executeItemForItem.isEmpty()": the next steps of a step \
-			the run has not reached are created with "parent" instead of "previewItem", so they hang beside the step \
-			instead of under it. Fix: pass previewItem in that loop; then remove @Disabled.""")
 	@Test
 	void theStepsNotReachedYetStandOneUnderTheOther() throws Throwable {
 		task("approve");

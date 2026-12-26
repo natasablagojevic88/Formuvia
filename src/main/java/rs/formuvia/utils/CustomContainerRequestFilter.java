@@ -254,15 +254,8 @@ public class CustomContainerRequestFilter implements ContainerRequestFilter {
 		Set<String> rolesAll = ConcurrentHashMap.newKeySet();
 		rolesAll.addAll(roles);
 		if (roles.stream().filter(a -> a.equals(RoleList.ADMIN)).count() > 0) {
-			StaticData.classFields.get(RoleList.class).forEach(a -> {
-				RoleList roleList = new RoleList();
-				String roleCode = null;
-				try {
-					roleCode = a.get(roleList).toString();
-				} catch (Exception e) {
-					throw new WebApplicationException(e);
-				}
-				rolesAll.add(roleCode);
+			StaticData.roles.forEach(e -> {
+				rolesAll.add(e.getCode());
 			});
 
 		}

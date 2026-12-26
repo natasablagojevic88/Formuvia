@@ -1,6 +1,7 @@
 package rs.formuvia.model.service.impl;
 
 import java.net.HttpURLConnection;
+import java.sql.Connection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -45,6 +46,7 @@ import rs.formuvia.model.utils.DeleteModelJasper;
 import rs.formuvia.model.utils.DeleteModelTrigger;
 import rs.formuvia.model.utils.UpdateModel;
 import rs.formuvia.model.utils.UpdateModelJasper;
+import rs.formuvia.model.utils.UpdateModelProcedure;
 import rs.formuvia.model.utils.UpdateModelTrigger;
 import rs.formuvia.utils.RabbitConnection;
 import rs.formuvia.utils.RabbitListen;
@@ -138,33 +140,13 @@ public class ModelServiceImpl implements ModelService {
 
 	@Override
 	public ModelProcedureDTO getUpdateModelProcedure(ModelProcedureDTO modelProcedureDTO) {
-		ModelProcedure modelProcedure = StringUtils.isNull(modelProcedureDTO.getId()) ? new ModelProcedure()
-				: this.databaseService.findById(modelProcedureDTO.getId(), ModelProcedure.class);
-
-		DatabaseParameter databaseParameter = new DatabaseParameter();
-		databaseParameter.getFilters().add(DatabaseFilter.valueOf("name", modelProcedureDTO.getName()));
-		databaseParameter.getFilters()
-				.add(DatabaseFilter.valueOf("modelId", modelProcedureDTO.getModelId().toString()));
-
-		if (StringUtils.notNull(modelProcedureDTO.getId()))
-			databaseParameter.getFilters().add(
-					DatabaseFilter.valueOf("id", SearchOperation.NOT_EQUALS, modelProcedureDTO.getId().toString()));
-
-		if (this.databaseService.exists(databaseParameter, ModelProcedureDTO.class))
-			throw new UniqueException(UniqueException.findFieldFromList(ModelProcedureDTO.class, "name"),
-					modelProcedureDTO.getName());
-
-		checkProcedureExists(modelProcedureDTO.getProcedure());
-
-		this.modelMapper.map(modelProcedureDTO, modelProcedure);
-		modelProcedure = this.databaseService.save(modelProcedure);
-
-		return this.modelMapper.map(modelProcedure, ModelProcedureDTO.class);
+		UpdateModelProcedure updateModelProcedure = new UpdateModelProcedure(modelProcedureDTO);
+		return this.databaseService.executeQuery(updateModelProcedure);
 	}
 
-	public static void checkProcedureExists(String procedure) {
+	public static void checkProcedureExists(String procedure, Connection connection) {
 		FunctionListService functionListService = new FunctionListServiceImpl();
-		List<String> procedures = functionListService.getAllFunction(PROCEDURE_TYPE, null);
+		List<String> procedures = functionListService.getAllFunction(PROCEDURE_TYPE, null, connection);
 
 		if (!procedures.contains(procedure)) {
 			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "noProcedureFound", procedure);

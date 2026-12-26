@@ -44,6 +44,8 @@ public class DeleteFileVersion implements ExecuteQuery<Void> {
 	public Void execute(Connection connection) throws Exception {
 		ModelDTO modelDTO = ModelPreviewServiceImpl.findModel(modelId);
 		commonService.checkRole(modelDTO.getDeleteRoleCode());
+		if (UpdateObject.processRunningWithParents(modelId, id, null, connection))
+			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "processIsRunningCantChangeItem", null);
 		ModelFileVersion modelFileVersion = DownloadFileVersion.findModelFileVersion(modelId, commonService, columnName,
 				id, connection, versionId, modelDTO);
 		checkOnlyVersion(connection, modelFileVersion);

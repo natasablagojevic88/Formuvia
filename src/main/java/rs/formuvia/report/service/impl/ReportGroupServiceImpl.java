@@ -6,16 +6,13 @@ import org.jvnet.hk2.annotations.Service;
 import org.modelmapper.ModelMapper;
 
 import jakarta.inject.Inject;
-import rs.formuvia.database.enums.SearchOperation;
 import rs.formuvia.database.service.DatabaseService;
-import rs.formuvia.database.utils.DatabaseFilter;
 import rs.formuvia.database.utils.DatabaseParameter;
 import rs.formuvia.database.utils.DatabaseTable;
-import rs.formuvia.exceptions.UniqueException;
 import rs.formuvia.report.dto.ReportGroupDTO;
 import rs.formuvia.report.entity.ReportGroup;
 import rs.formuvia.report.service.ReportGroupService;
-import rs.formuvia.utils.StringUtils;
+import rs.formuvia.report.utils.UpdateReportGroup;
 
 @Service
 public class ReportGroupServiceImpl implements ReportGroupService {
@@ -39,25 +36,9 @@ public class ReportGroupServiceImpl implements ReportGroupService {
 
 	@Override
 	public ReportGroupDTO getUpdate(ReportGroupDTO reportGroupDTO) {
-		ReportGroup reportGroup = StringUtils.isNull(reportGroupDTO.getId()) ? new ReportGroup()
-				: this.databaseService.findById(reportGroupDTO.getId(), ReportGroup.class);
+		UpdateReportGroup updateReportGroup = new UpdateReportGroup(reportGroupDTO);
 
-		DatabaseParameter databaseParameterUnique = DatabaseParameter
-				.singleFilter(new DatabaseFilter[] { DatabaseFilter.valueOf("name", reportGroupDTO.getName()) });
-
-		if (StringUtils.notNull(reportGroupDTO.getId()))
-			databaseParameterUnique.getFilters()
-					.add(DatabaseFilter.valueOf("id", SearchOperation.NOT_EQUALS, reportGroupDTO.getId().toString()));
-
-		if (this.databaseService.exists(databaseParameterUnique, ReportGroupDTO.class))
-			throw new UniqueException(UniqueException.findFieldFromList(ReportGroupDTO.class, "name"),
-					reportGroupDTO.getName());
-
-		this.modelMapper.map(reportGroupDTO, reportGroup);
-
-		reportGroup = this.databaseService.save(reportGroup);
-
-		return getReportGroup(reportGroup.getId());
+		return this.databaseService.executeQuery(updateReportGroup);
 	}
 
 	@Override

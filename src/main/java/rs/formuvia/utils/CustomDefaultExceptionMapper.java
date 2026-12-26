@@ -21,6 +21,7 @@ import rs.formuvia.common.service.impl.ResourceBundleServiceImpl;
 import rs.formuvia.exceptions.CommonException;
 import rs.formuvia.exceptions.ExcelImportException;
 import rs.formuvia.exceptions.ForbiddenException;
+import rs.formuvia.exceptions.ImportSchemaException;
 import rs.formuvia.exceptions.MaximumException;
 import rs.formuvia.exceptions.MinimumException;
 import rs.formuvia.exceptions.NotNullException;
@@ -94,6 +95,10 @@ public class CustomDefaultExceptionMapper implements ExceptionMapper<Throwable> 
 
 		if (lastException.getClass().equals(WebhookUnauthorizeException.class)) {
 			return toWebhookUnauthorizeException((WebhookUnauthorizeException) lastException);
+		}
+
+		if (lastException.getClass().equals(ImportSchemaException.class)) {
+			return toImportSchemaException((ImportSchemaException) lastException);
 		}
 
 		ErrorDetail errorDetail = new ErrorDetail();
@@ -228,6 +233,28 @@ public class CustomDefaultExceptionMapper implements ExceptionMapper<Throwable> 
 		errorDetail.setStatus(HttpURLConnection.HTTP_BAD_REQUEST);
 		errorDetail.setMessage(message);
 		return Response.status(errorDetail.getStatus()).type(MediaType.APPLICATION_JSON).entity(errorDetail).build();
+	}
+
+	private Response toImportSchemaException(ImportSchemaException exception) {
+
+		ErrorDetail errorDetail = new ErrorDetail();
+		errorDetail.setStatus(HttpURLConnection.HTTP_BAD_REQUEST);
+		String message = this.resourceBundleService.getText("errorInPart");
+		message += ": ";
+		message += exception.getPart();
+		message += "\n";
+		message += this.resourceBundleService.getText("errorInCode");
+		message += ": ";
+		message += exception.getCode();
+		message += "\n";
+		message += this.resourceBundleService.getText("errorMessage");
+		message += ": ";
+		message += exception.getMessage();
+
+		errorDetail.setMessage(message);
+
+		this.logger.error(exception.getMessage(), exception);
+		return Response.status(HttpURLConnection.HTTP_BAD_REQUEST).entity(errorDetail).build();
 	}
 
 	public static Exception getLastException(Throwable exception) {

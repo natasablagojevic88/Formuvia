@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.UUID;
 
 import jakarta.servlet.http.HttpServletRequest;
-import rs.formuvia.bpm.utils.ExecuteProcess;
 import rs.formuvia.common.service.CommonService;
 import rs.formuvia.common.service.impl.CommonServiceImpl;
 import rs.formuvia.database.service.DatabaseService;
@@ -38,7 +37,7 @@ public class ExecuteProcedure implements ExecuteQuery<LinkedHashMap<String, Obje
 		ModelProcedure modelProcedure = this.databaseService.findById(procedureId, ModelProcedure.class, connection);
 		this.commonService.checkRole(modelProcedure.getModel().getUpdateRole().getCode());
 
-		if (ExecuteProcess.processRunning(null, id, modelProcedure.getModel().getId(), connection))
+		if (UpdateObject.processRunningWithParents(modelProcedure.getModel().getId(), id, null, connection))
 			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "processIsRunningCantExecuteProcedure", null);
 
 		Map<Integer, Object> parameters = Map.of(1, this.id);

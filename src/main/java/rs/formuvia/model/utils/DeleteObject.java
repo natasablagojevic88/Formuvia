@@ -8,7 +8,6 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import jakarta.servlet.http.HttpServletRequest;
-import rs.formuvia.bpm.utils.ExecuteProcess;
 import rs.formuvia.common.service.CommonService;
 import rs.formuvia.common.service.ResourceBundleService;
 import rs.formuvia.common.service.impl.CommonServiceImpl;
@@ -55,7 +54,7 @@ public class DeleteObject implements ExecuteQuery<Void> {
 			this.commonService.checkRole(modelDTO.getDeleteRoleCode());
 		LinkedHashMap<String, Object> item = CreateForm.findObjectById(id, modelDTO, connection, resourceBundleService);
 
-		if (ExecuteProcess.processRunning(null, id, modelDTO.getId(), connection))
+		if (UpdateObject.processRunningWithParents(modelDTO.getId(), id, null, connection))
 			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "processIsRunningCantDeleteItem", null);
 
 		String query = sqlQueryWriterService.deleteQuery(modelDTO.getCode());

@@ -10,6 +10,7 @@
 		<item icon="fa-solid fa-envelope" name="menu.smtp" url="/smtp" />
 		<item icon="fa-solid fa-right-left" name="menu.rabbitServer" url="/rabbitmq-server" />
 		<item icon="fa-solid fa-language" name="menu.translation" url="/translation" />
+		<item icon="fa-solid fa-box-open" name="menu.schemaTransfer" url="/schema-transfer" />
 	</item>
 	<item icon="fa-solid fa-list-check" name="menu.tasks" url="/task/list" />
 	<item icon="fa-solid fa-clock" name="menu.jobs" url="/job/list" />

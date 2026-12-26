@@ -61,10 +61,10 @@ public class UpdateBpmModel implements ExecuteQuery<BpmModelDTO> {
 					bpmModelDTO.getName());
 
 		if (StringUtils.hasText(bpmModelDTO.getStartSqlProcedure()))
-			ModelServiceImpl.checkProcedureExists(bpmModelDTO.getStartSqlProcedure());
+			ModelServiceImpl.checkProcedureExists(bpmModelDTO.getStartSqlProcedure(), connection);
 
 		if (StringUtils.hasText(bpmModelDTO.getEndSqlProcedure()))
-			ModelServiceImpl.checkProcedureExists(bpmModelDTO.getEndSqlProcedure());
+			ModelServiceImpl.checkProcedureExists(bpmModelDTO.getEndSqlProcedure(), connection);
 
 		DatabaseParameter uniqueParameter = DatabaseParameter.singleFilter(
 				new DatabaseFilter[] { DatabaseFilter.valueOf("modelId", bpmModelDTO.getModelId().toString()),
@@ -286,7 +286,7 @@ public class UpdateBpmModel implements ExecuteQuery<BpmModelDTO> {
 			if (StringUtils.isNull(item.getProcedure()))
 				throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "noProcedureFieldField", item.getName());
 
-			ModelServiceImpl.checkProcedureExists(item.getProcedure());
+			ModelServiceImpl.checkProcedureExists(item.getProcedure(), connection);
 			break;
 		case SEND_NOTIFICATION:
 			item.setChangeColumns(new ArrayList<>());
@@ -312,7 +312,7 @@ public class UpdateBpmModel implements ExecuteQuery<BpmModelDTO> {
 				throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "noUserField", item.getName());
 
 			if (StringUtils.hasText(item.getProcedure()))
-				ModelServiceImpl.checkProcedureExists(item.getProcedure());
+				ModelServiceImpl.checkProcedureExists(item.getProcedure(), connection);
 
 			break;
 

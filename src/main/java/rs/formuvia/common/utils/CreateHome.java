@@ -48,7 +48,8 @@ public class CreateHome implements ExecuteQuery<HomeDTO> {
 	public HomeDTO execute(Connection connection) throws Exception {
 		HomeDTO homeDTO = new HomeDTO();
 
-		List<LastJobsDTO> jobs = jobService.getList(null, 6, LIMIT, this.commonService, connection).stream()
+		List<LastJobsDTO> jobs = jobService
+				.getList(null, 6, LIMIT, this.commonService, resourceBundleService, connection).stream()
 				.map(a -> modelMapper.map(a, LastJobsDTO.class)).toList();
 		homeDTO.setJobs(jobs);
 

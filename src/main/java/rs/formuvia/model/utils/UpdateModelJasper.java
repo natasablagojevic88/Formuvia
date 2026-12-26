@@ -87,7 +87,7 @@ public class UpdateModelJasper implements ExecuteQuery<ModelJasperDTO> {
 
 			if (Arrays.asList(jasperReport.getParameters()).stream().filter(a -> !a.isSystemDefined())
 					.filter(a -> a.getName().equals(SqlQueryWriterServiceImpl.defaultIdColumn))
-					.filter(a -> a.getValueClass().equals(Object.class)).count() == 0)
+					.filter(a -> a.getValueClass().equals(String.class)).count() == 0)
 				throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "missingReportParameter",
 						SqlQueryWriterServiceImpl.defaultIdColumn);
 			ModelFile modelFile = createModelFile(modelJasper.getFile() == null ? null : modelJasper.getFile().getId(),

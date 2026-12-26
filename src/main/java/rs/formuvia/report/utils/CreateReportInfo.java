@@ -54,8 +54,8 @@ public class CreateReportInfo implements ExecuteQuery<ReportInfoDTO> {
 			if (StringUtils.notNull(parameter.getListOfValues())) {
 				List<Object[]> listOfValues = this.databaseService.executeNativeQuery(parameter.getListOfValues(), null,
 						Object[].class, connection);
-				reportInfoParameterDTO.setListOfValues(
-						listOfValues.stream().map(a -> new ComboboxDTO(a[0], a[1].toString())).toList());
+				reportInfoParameterDTO.setListOfValues(listOfValues.stream()
+						.map(a -> new ComboboxDTO(a[0], this.resourceBundleService.getText(a[1].toString()))).toList());
 			}
 			reportInfoParameterDTO.setName(this.resourceBundleService.getText(parameter.getName()));
 			reportInfoParameterDTO.setType(parameter.getColumnType());

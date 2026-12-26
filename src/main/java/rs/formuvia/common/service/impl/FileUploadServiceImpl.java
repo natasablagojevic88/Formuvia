@@ -6,6 +6,7 @@ import java.net.HttpURLConnection;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -34,13 +35,21 @@ public class FileUploadServiceImpl implements FileUploadService {
 	private CommonService commonService;
 
 	public static final String PATH_FILE_PARAMETER = "files.path";
-	private final String FOLDER_DATE_FORMAT = "/yyyy/MM/dd";
+	private static final String FOLDER_DATE_FORMAT = "/yyyy/MM/dd";
 
 	@Override
 	public FileUploadDTO uploadFile(File file) {
 		if (!file.exists()) {
 			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "noFile", file.getName());
 		}
+
+		FileUpload fileUpload = createFileUpload(file, null, this.commonService);
+		fileUpload = this.databaseService.save(fileUpload);
+
+		return new FileUploadDTO(fileUpload.getId(), null, null, null);
+	}
+
+	public static FileUpload createFileUpload(File file, byte[] bytes, CommonService commonService) {
 
 		String filePath = StaticData.appProperties.getProperty(PATH_FILE_PARAMETER);
 		if (!StringUtils.hasText(filePath)) {
@@ -72,8 +81,13 @@ public class FileUploadServiceImpl implements FileUploadService {
 		}
 
 		try {
-			Files.move(Paths.get(file.getAbsolutePath()), Paths.get(createdFile.getAbsolutePath()),
-					StandardCopyOption.REPLACE_EXISTING);
+			if (StringUtils.notNull(file)) {
+				Files.move(Paths.get(file.getAbsolutePath()), Paths.get(createdFile.getAbsolutePath()),
+						StandardCopyOption.REPLACE_EXISTING);
+			} else {
+				Files.write(Paths.get(createdFile.getAbsolutePath()), bytes, StandardOpenOption.CREATE_NEW);
+			}
+
 		} catch (IOException e) {
 			throw new WebApplicationException(e);
 		}
@@ -82,9 +96,7 @@ public class FileUploadServiceImpl implements FileUploadService {
 		fileUpload.setAppUser(commonService.getUser());
 		fileUpload.setPath(folderPathSufix + "/" + fileName);
 		fileUpload.setCreationTime(LocalDateTime.now());
-		fileUpload = this.databaseService.save(fileUpload);
-
-		return new FileUploadDTO(fileUpload.getId(), null, null, null);
+		return fileUpload;
 	}
 
 }

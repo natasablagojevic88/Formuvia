@@ -117,11 +117,7 @@ public class CreateForm implements ExecuteQuery<ObjectFormDTO> {
 			}
 
 			if (StringUtils.isNull(id) && StringUtils.hasText(column.getDefaultValueSql())) {
-				List<Object> defaultValue = databaseService.executeNativeQuery(column.getDefaultValueSql(), null,
-						Object.class, connection);
-				if (!defaultValue.isEmpty()) {
-					modelColumnPreviewDTO.setValue(defaultValue.getFirst());
-				}
+				modelColumnPreviewDTO.setValue(createDefaultValue(column.getDefaultValueSql(), connection));
 			}
 
 			if (modelColumnPreviewDTO.getColumnType().equals(ColumnType.FILE)
@@ -143,6 +139,14 @@ public class CreateForm implements ExecuteQuery<ObjectFormDTO> {
 		}
 		objectFormDTO.setFields(list);
 		return objectFormDTO;
+	}
+
+	public static Object createDefaultValue(String defaultQuery, Connection connection) {
+		List<Object> defaultValue = databaseService.executeNativeQuery(defaultQuery, null, Object.class, connection);
+		if (defaultValue.isEmpty()) {
+			return null;
+		}
+		return defaultValue.getFirst();
 	}
 
 	public static List<ComboboxDTO> createListOfValues(String listOfValuesQuery, Connection connection,

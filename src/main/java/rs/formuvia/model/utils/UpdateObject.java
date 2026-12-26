@@ -59,6 +59,9 @@ public class UpdateObject implements ExecuteQuery<LinkedHashMap<String, Object>>
 	private final UUID modelId;
 	private final Boolean checkRole;
 	private final Boolean fromProcess;
+	private final static String MODEL_CODE_REPLACE = "#MODEL_CODE#";
+	private final static String CHECK_PARENT_PROCESS_QUERY = "select " + UpdateModel.PARENT_COLUMN_NAME
+			+ " from #MODEL_CODE# where id = ?";
 
 	private SqlQueryWriterService sqlQueryWriterService = new SqlQueryWriterServiceImpl();
 	private CommonService commonService;
@@ -81,7 +84,7 @@ public class UpdateObject implements ExecuteQuery<LinkedHashMap<String, Object>>
 	public LinkedHashMap<String, Object> execute(Connection connection) throws Exception {
 		ModelDTO modelDTO = ModelPreviewServiceImpl.findModel(modelId);
 		List<ModelColumnDTO> columns = findColumns(modelDTO);
-		checkObject(columns, object, resourceBundleService);
+		checkObject(columns, object, resourceBundleService, connection);
 		Boolean insert = true;
 
 		if (StringUtils.notNull(object.get(SqlQueryWriterServiceImpl.defaultIdColumn))) {
@@ -96,6 +99,11 @@ public class UpdateObject implements ExecuteQuery<LinkedHashMap<String, Object>>
 		transformValues(modelDTO, object, columns, connection);
 		checkConditions(object, columns, connection);
 
+		UUID dataId = insert ? null : (UUID) object.get(SqlQueryWriterServiceImpl.defaultIdColumn);
+
+		if ((!fromProcess)
+				&& processRunningWithParents(modelDTO.getId(), dataId, findParentIdFromBody(object), connection))
+			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "processIsRunningCantChangeItem", null);
 		String query = null;
 		if (insert) {
 
@@ -107,10 +115,6 @@ public class UpdateObject implements ExecuteQuery<LinkedHashMap<String, Object>>
 			if (checkRole)
 				commonService.checkRole(modelDTO.getUpdateRoleCode());
 
-			if ((!fromProcess) && ExecuteProcess.processRunning(null,
-					(UUID) object.get(SqlQueryWriterServiceImpl.defaultIdColumn), modelDTO.getId(), connection))
-				throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "processIsRunningCantChangeItem", null);
-
 			query = sqlQueryWriterService.updateQuery(columnsToArray(columns), modelDTO.getCode());
 		}
 		Map<Integer, Object> parameters = createParameter(object, columns);
@@ -118,6 +122,40 @@ public class UpdateObject implements ExecuteQuery<LinkedHashMap<String, Object>>
 		Object[] result = databaseService.executeNativeQuery(query, parameters, Object[].class, connection).getFirst();
 
 		return createMapFromArray(result, columns);
+	}
+
+	public static UUID findParentIdFromBody(LinkedHashMap<String, Object> object) {
+		if (StringUtils.isNull(object.get(UpdateModel.PARENT_COLUMN_NAME))) {
+			return null;
+		}
+
+		return object.get(UpdateModel.PARENT_COLUMN_NAME) instanceof UUID parent ? parent : null;
+	}
+
+	public static Boolean processRunningWithParents(UUID modelId, UUID dataId, UUID parentId, Connection connection) {
+		ModelDTO model = ModelPreviewServiceImpl.findModel(modelId);
+
+		while (true) {
+			if (dataId != null && ExecuteProcess.processRunning(null, dataId, model.getId(), connection))
+				return true;
+
+			if (!UpdateObject.tableHasParent(model))
+				return false;
+
+			UUID parent = dataId == null ? parentId : findParentId(model, dataId, connection);
+			if (parent == null)
+				return false;
+
+			model = ModelPreviewServiceImpl.findModel(model.getParentId());
+			dataId = parent;
+		}
+	}
+
+	private static UUID findParentId(ModelDTO model, UUID dataId, Connection connection) {
+		String query = new String(CHECK_PARENT_PROCESS_QUERY);
+		query = query.replace(MODEL_CODE_REPLACE, model.getCode());
+		List<UUID> result = databaseService.executeNativeQuery(query, Map.of(1, dataId), UUID.class, connection);
+		return result.isEmpty() ? null : result.getFirst();
 	}
 
 	private void checkConditions(LinkedHashMap<String, Object> object, List<ModelColumnDTO> columns,
@@ -227,11 +265,19 @@ public class UpdateObject implements ExecuteQuery<LinkedHashMap<String, Object>>
 	}
 
 	private void checkObject(List<ModelColumnDTO> columns, LinkedHashMap<String, Object> object,
-			ResourceBundleService resourceBundleService) {
+			ResourceBundleService resourceBundleService, Connection connection) {
 		for (ModelColumnDTO columnDTO : columns.stream().filter(a -> StringUtils.notNull(a.getNullable()))
 				.filter(a -> !a.getNullable()).collect(Collectors.toList())) {
 			if (StringUtils.notNull(object.get(columnDTO.getCode()))) {
 				continue;
+			}
+
+			if (StringUtils.hasText(columnDTO.getDefaultValueSql())
+					&& StringUtils.isNull(object.get(SqlQueryWriterServiceImpl.defaultIdColumn))) {
+				object.put(columnDTO.getCode(),
+						CreateForm.createDefaultValue(columnDTO.getDefaultValueSql(), connection));
+				if (StringUtils.notNull(object.get(columnDTO.getCode())))
+					continue;
 			}
 
 			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "fieldRequired",

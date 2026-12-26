@@ -58,6 +58,7 @@ public class CreateBpmProcessPreview implements ExecuteQuery<BpmProcessPreviewDT
 
 		modelMapper.map(bpmProcessExecute, bpmProcessPreviewDTO);
 		bpmProcessPreviewDTO.setModelName(this.resourceBundleService.getText(bpmProcessPreviewDTO.getModelName()));
+
 		BpmModel bpmModel = bpmProcessExecute.getModel();
 		List<BpmItemDTO> listItems = StaticData.bpmModelItems.stream()
 				.filter(a -> a.getBpmModelId().equals(bpmModel.getId())).collect(Collectors.toList());
@@ -75,7 +76,8 @@ public class CreateBpmProcessPreview implements ExecuteQuery<BpmProcessPreviewDT
 		BpmItemDTO copy = new BpmItemDTO();
 		copy.setId(item.getId());
 		copy.setName(this.resourceBundleService.getText(item.getName()));
-		copy.setBpmGroupName(item.getBpmGroupName());
+		copy.setBpmGroupName(
+				item.getBpmGroupName() == null ? null : this.resourceBundleService.getText(item.getBpmGroupName()));
 		copy.setAppUserName(item.getAppUserName());
 		copy.setAppUserSurname(item.getAppUserSurname());
 		copy.setType(item.getType());
@@ -105,9 +107,10 @@ public class CreateBpmProcessPreview implements ExecuteQuery<BpmProcessPreviewDT
 			if (firstEntered && bpmProcessExecuteItemDTO.getParentId() != null)
 				if (ids.contains(bpmProcessExecuteItemDTO.getParentId()))
 					continue;
-			previewItem.setItem(itemForPreview(item));
 
 			this.modelMapper.map(bpmProcessExecuteItemDTO, previewItem);
+			previewItem.setItem(itemForPreview(item));
+
 			usedIds.add(bpmProcessExecuteItemDTO.getId());
 
 			List<BpmProcessExecuteItemDTO> children = executeItemForItem.stream().filter(a -> a.getParentId() != null)
@@ -138,7 +141,7 @@ public class CreateBpmProcessPreview implements ExecuteQuery<BpmProcessPreviewDT
 
 			for (BpmItemPreviousDTO link : ExecuteProcess.findChilden(item.getId()))
 				for (BpmItemDTO chid : ExecuteProcess.findItemsFromIds(List.of(link.getItemId()), item.getBpmModelId()))
-					createItem(executeItems, chid, bpmProcessPreviewDTO, parent, null, link.getPreviousAccept());
+					createItem(executeItems, chid, bpmProcessPreviewDTO, previewItem, null, link.getPreviousAccept());
 
 			if (parent == null)
 				bpmProcessPreviewDTO.getItems().add(previewItem);

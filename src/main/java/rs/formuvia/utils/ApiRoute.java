@@ -161,4 +161,8 @@ public class ApiRoute {
 	public static final String translationTable = "/translation/table";
 	public static final String translation = "/translation";
 	public static final String translationId = "/translation/{id}";
+
+	public static final String exportSchema = "/export-schema";
+	public static final String exportSchemaRoutines = "/export-schema/routines";
+	public static final String importSchema = "/import-schema/{fileTemplateId}";
 }
