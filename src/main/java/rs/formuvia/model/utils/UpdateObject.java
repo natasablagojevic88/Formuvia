@@ -62,6 +62,8 @@ public class UpdateObject implements ExecuteQuery<LinkedHashMap<String, Object>>
 	private final static String MODEL_CODE_REPLACE = "#MODEL_CODE#";
 	private final static String CHECK_PARENT_PROCESS_QUERY = "select " + UpdateModel.PARENT_COLUMN_NAME
 			+ " from #MODEL_CODE# where id = ?";
+	private static final String CHILD_ROWS_QUERY = "select id from %s where parent = ANY(?)";
+	private static final String CHILD_PROCESS_QUERY = "findChildProcess.sql";
 
 	private SqlQueryWriterService sqlQueryWriterService = new SqlQueryWriterServiceImpl();
 	private CommonService commonService;
@@ -149,6 +151,32 @@ public class UpdateObject implements ExecuteQuery<LinkedHashMap<String, Object>>
 			model = ModelPreviewServiceImpl.findModel(model.getParentId());
 			dataId = parent;
 		}
+	}
+
+	public static Boolean processRunningInChildren(UUID modelId, UUID dataId, CommonService commonService,
+			Connection connection) {
+		String query = commonService.readQueryFromFile(CHILD_PROCESS_QUERY);
+		return processRunningInChildren(modelId, new UUID[] { dataId }, query, connection);
+	}
+
+	private static Boolean processRunningInChildren(UUID modelId, UUID[] parents, String query, Connection connection) {
+		List<ModelDTO> children = StaticData.models.stream().filter(a -> modelId.equals(a.getParentId())).toList();
+
+		for (ModelDTO child : children) {
+			UUID[] rows = databaseService.executeNativeQuery(CHILD_ROWS_QUERY.formatted(child.getCode()),
+					Map.of(1, parents), UUID.class, connection).toArray(UUID[]::new);
+
+			if (rows.length == 0)
+				continue;
+
+			if (databaseService.executeNativeQuery(query, Map.of(1, child.getId(), 2, rows), Boolean.class, connection)
+					.getFirst())
+				return true;
+
+			if (processRunningInChildren(child.getId(), rows, query, connection))
+				return true;
+		}
+		return false;
 	}
 
 	private static UUID findParentId(ModelDTO model, UUID dataId, Connection connection) {

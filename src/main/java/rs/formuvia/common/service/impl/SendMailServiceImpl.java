@@ -87,7 +87,7 @@ public class SendMailServiceImpl implements SendMailService {
 				MimeMultipart multipart = new MimeMultipart(MILTIPART_TYPE);
 
 				MimeBodyPart htmlPart = new MimeBodyPart();
-				htmlPart.setContent(body, TEXT_TYPE);
+				htmlPart.setContent(body == null ? "" : body, TEXT_TYPE);
 				multipart.addBodyPart(htmlPart);
 
 				MimeBodyPart filePart = new MimeBodyPart();

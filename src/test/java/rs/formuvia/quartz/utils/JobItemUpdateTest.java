@@ -15,8 +15,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.quartz.Scheduler;
 
 import rs.formuvia.database.service.DatabaseService;
 import rs.formuvia.exceptions.CommonException;
@@ -37,7 +39,8 @@ import rs.formuvia.utils.StaticData;
  * Jasper and JSON make their own file), the kind of mail output, and the
  * schedule (jobCronId is never taken from the request). The database is a proxy
  * that answers the few calls the class makes and keeps what is saved in memory;
- * no scheduler runs (StaticData.databaseScheduler is null in tests).
+ * no scheduler runs (StaticData.databaseScheduler is null, or a proxy that writes
+ * down what it is asked).
  */
 class JobItemUpdateTest {
 
@@ -158,6 +161,73 @@ class JobItemUpdateTest {
 			return notNull.getField().getName();
 		fail("refused without a message for the user: " + thrown);
 		return null;
+	}
+
+	private final List<String> scheduled = new ArrayList<>();
+	private final Scheduler schedulerBefore = StaticData.databaseScheduler;
+
+	private void startScheduler() {
+		StaticData.databaseScheduler = (Scheduler) Proxy.newProxyInstance(Scheduler.class.getClassLoader(),
+				new Class<?>[] { Scheduler.class }, (_, method, _) -> {
+					scheduled.add(method.getName());
+					return method.getName().equals("checkExists") ? (Object) false : null;
+				});
+	}
+
+	@AfterEach
+	void restoreScheduler() {
+		StaticData.databaseScheduler = schedulerBefore;
+	}
+
+	/** 30 February, every year. */
+	private JobItemDTO impossible() {
+		JobItemDTO job = exportFile(report(ReportType.JSON));
+		job.setActive(true);
+		job.setJobCronAnyDay(false);
+		job.setJobCronInDay("30");
+		job.setJobCronAnyMonth(false);
+		job.setJobCronInMonth("2");
+		return job;
+	}
+
+	@Test
+	void aJobThatWouldNeverRunIsRefusedBeforeTheScheduleIsTouched() {
+		startScheduler();
+		assertEquals("jobNeverRuns", refusal(impossible()));
+
+		JobItemDTO past = exportFile(report(ReportType.JSON));
+		past.setActive(true);
+		past.setJobCronAnyYear(false);
+		past.setJobCronInYear("2020");
+		assertEquals("jobNeverRuns", refusal(past));
+		assertEquals(List.of(), scheduled, "a job left in the schedule could be neither opened nor deleted");
+	}
+
+	@Test
+	void aJobThatIsOffMayHaveADateThatHasPassed() throws Exception {
+		startScheduler();
+		JobItemDTO job = impossible();
+		job.setActive(false);
+		save(job);
+		assertEquals(List.of("addJob", "checkExists"), scheduled);
+	}
+
+	@Test
+	void aJobWithAGoodScheduleGoesIntoIt() throws Exception {
+		startScheduler();
+		JobItemDTO job = exportFile(report(ReportType.JSON));
+		job.setActive(true);
+		save(job);
+		assertEquals(List.of("addJob", "checkExists", "scheduleJob"), scheduled);
+	}
+
+	@Test
+	void atTheStartOfTheApplicationAnOldJobIsNoReasonToStop() {
+		startScheduler();
+		JobItemDTO job = impossible();
+		job.setId(UUID.randomUUID());
+		JobItemUpdate.loadJob(job, false);
+		assertEquals("addJob", scheduled.getFirst(), "it stays in the list of jobs");
 	}
 
 	@Test

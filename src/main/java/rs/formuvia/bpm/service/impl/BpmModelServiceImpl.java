@@ -11,6 +11,7 @@ import jakarta.inject.Inject;
 import rs.formuvia.bpm.dto.BpmGroupDTO;
 import rs.formuvia.bpm.dto.BpmModelDTO;
 import rs.formuvia.bpm.entity.BpmModel;
+import rs.formuvia.bpm.entity.BpmProcessExecute;
 import rs.formuvia.bpm.service.BpmModelService;
 import rs.formuvia.bpm.utils.CreateBpmModelDTO;
 import rs.formuvia.bpm.utils.ExecuteProcess;
@@ -52,6 +53,10 @@ public class BpmModelServiceImpl implements BpmModelService {
 		if (ExecuteProcess.processRunning(bpmModel.getId(), null, null, null))
 			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "processIsRunningCantBeDeleted",
 					bpmModel.getName());
+		if (this.databaseService.exists(
+				DatabaseParameter.valueOf(DatabaseFilter.valueOf("model", bpmModel.getId().toString())),
+				BpmProcessExecute.class))
+			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "bpmModelUsed", bpmModel.getName());
 		this.databaseService.delete(bpmModel);
 
 	}

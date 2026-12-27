@@ -13,6 +13,9 @@ import lombok.Setter;
 public class ChangePasswordDTO {
 
 	@NotNull
+	private String currentPassword;
+
+	@NotNull
 	private String newPassword;
 
 	@NotNull

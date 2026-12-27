@@ -63,8 +63,9 @@ import rs.formuvia.utils.StaticData;
  * fills it. The database lives in memory and, like the real one, reads a row
  * together with the rows it points to (ExecuteNativeQueryImpl asks findById for
  * every relation); a procedure is only written down, a mail is only kept, and
- * the record of the table is a map. The conditions of the steps are tested in
- * ExecuteProcessConditionTest and are left out here.
+ * the record of the table is a map. How an entry condition is read is tested in
+ * ExecuteProcessConditionTest; here a condition only answers no, for what a
+ * skipped step does to the run.
  */
 class ProcessRunTest {
 
@@ -242,6 +243,8 @@ class ProcessRunTest {
 					throw new CommonException(400, "theProcedureFailed", null);
 				yield null;
 			}
+			// the only native query of a run is an entry condition, and here it always says no
+			case "executeNativeQuery" -> List.of(false);
 			default -> throw new UnsupportedOperationException(method.getName());
 			});
 
@@ -427,6 +430,11 @@ class ProcessRunTest {
 		item.setAtLeastEnter(count);
 		StaticData.bpmModelItems.stream().filter(a -> a.getId().equals(item.getId()))
 				.forEach(a -> a.setAtLeastEnter(count));
+	}
+
+	private void skipped(BpmItem item) {
+		StaticData.bpmModelItems.stream().filter(a -> a.getId().equals(item.getId()))
+				.forEach(a -> a.setSqlCondition("select false"));
 	}
 
 	private void link(BpmItem parent, BpmItem child, boolean accept) {
@@ -739,6 +747,88 @@ class ProcessRunTest {
 		start();
 
 		assertEquals(1, entered(join).size(), "the second branch does not enter it again");
+	}
+
+	private void assertClosedOnce() {
+		assertFalse(run().getActive(), "the record is not locked any more");
+		assertNotNull(run().getEndTime());
+		assertEquals(1, procedures.stream().filter(a -> a.startsWith("call invoice_closed")).count(),
+				"the end procedure runs once");
+	}
+
+	@Test
+	void aRunWhoseFirstStepIsSkippedEnds() throws Exception {
+		BpmItem approve = task("Approve the invoice", ana);
+		skipped(approve);
+		start();
+
+		assertEquals(BpmExecuteStatus.SKIPPED, only(approve).getStatus());
+		assertTrue(notificationsOf(ana).isEmpty(), "nobody is told about a skipped task");
+		assertClosedOnce();
+	}
+
+	@Test
+	void aRunEndsWhenEveryStepAfterTheAnswerIsSkipped() throws Exception {
+		BpmItem approve = task("Approve the invoice", ana);
+		BpmItem director = task("Approve a large invoice", marko);
+		link(approve, director, true);
+		skipped(director);
+		start();
+		assertTrue(run().getActive());
+		answer(only(approve), ana, BpmResponseStatus.ACCEPT, null, null);
+
+		assertEquals(BpmExecuteStatus.ACCEPT, only(approve).getStatus());
+		assertEquals(BpmExecuteStatus.SKIPPED, only(director).getStatus());
+		assertClosedOnce();
+	}
+
+	@Test
+	void aSkippedStepLeavesTheOtherBranchRunning() throws Exception {
+		BpmItem legal = task("Legal check", ana);
+		BpmItem money = task("Money check", marko);
+		skipped(legal);
+		start();
+
+		assertEquals(BpmExecuteStatus.ACTIVE, only(money).getStatus());
+		assertTrue(run().getActive());
+		answer(only(money), marko, BpmResponseStatus.ACCEPT, null, null);
+		assertClosedOnce();
+	}
+
+	@Test
+	void theFirstOfTwoTasksDoesNotEndTheOtherWhileAStepWaitsForBoth() throws Exception {
+		BpmItem legal = task("Legal check", ana);
+		BpmItem money = task("Money check", marko);
+		BpmItem join = procedure("Book the invoice", "invoice_book", true);
+		link(legal, join, true);
+		link(money, join, true);
+		atLeast(join, 2);
+		start();
+		answer(only(legal), ana, BpmResponseStatus.ACCEPT, null, null);
+
+		assertTrue(entered(join).isEmpty());
+		assertEquals(BpmExecuteStatus.ACTIVE, only(money).getStatus());
+		assertTrue(run().getActive());
+
+		answer(only(money), marko, BpmResponseStatus.ACCEPT, null, null);
+		assertEquals(BpmExecuteStatus.END, only(join).getStatus());
+		assertClosedOnce();
+	}
+
+	@Test
+	void aRunEndsWhenAStepWaitsForABranchThatWasSkipped() throws Exception {
+		BpmItem legal = task("Legal check", ana);
+		BpmItem money = task("Money check", marko);
+		BpmItem join = procedure("Book the invoice", "invoice_book", true);
+		link(legal, join, true);
+		link(money, join, true);
+		atLeast(join, 2);
+		skipped(money);
+		start();
+		answer(only(legal), ana, BpmResponseStatus.ACCEPT, null, null);
+
+		assertTrue(entered(join).isEmpty(), "one step is not enough for it");
+		assertClosedOnce();
 	}
 
 	@Test

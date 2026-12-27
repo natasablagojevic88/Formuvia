@@ -241,7 +241,11 @@ public class ModelTemplateUpload implements ExecuteQuery<Void> {
 			number = (Number) value;
 			return number.longValue();
 		case STRING:
-			return value.toString();
+			if (Number.class.isAssignableFrom(value.getClass())) {
+				number = (Number) value;
+				return BigDecimal.valueOf(number.doubleValue()).stripTrailingZeros().toPlainString();
+			} else
+				return value.toString();
 		case UUID:
 			return UUID.fromString(value.toString());
 

@@ -66,6 +66,7 @@ import rs.formuvia.utils.StringUtils;
 public class UpdateColumnModel implements ExecuteQuery<ModelColumnExtendedDTO> {
 
 	private final ModelColumnDTO modelColumnDTO;
+	private final Boolean loadCodebook;
 
 	private final Integer LENGHT = 255;
 	public static String LISTEN_PREFIX = "listen_";
@@ -120,7 +121,7 @@ public class UpdateColumnModel implements ExecuteQuery<ModelColumnExtendedDTO> {
 			createColumn(connection, modelColumn, model.getCode());
 		}
 
-		if (loadTable != null) {
+		if (loadTable != null && this.loadCodebook) {
 			final ModelDTO codebookModel = databaseService.findById(loadTable, ModelDTO.class, connection);
 			final List<ModelColumnDTO> listColumn = findColumnList(loadTable, connection);
 			connection.commit();

@@ -63,6 +63,8 @@ public class ExecuteReportPreview implements ExecuteQuery<ReportResultDTO> {
 					reportResultColumnDTO.setColumnType(columnType);
 				else if (Number.class.isAssignableFrom(resultClass))
 					reportResultColumnDTO.setColumnType(ColumnType.BIGDECIMAL);
+				else
+					reportResultColumnDTO.setColumnType(ColumnType.STRING);
 
 			}
 
@@ -90,8 +92,11 @@ public class ExecuteReportPreview implements ExecuteQuery<ReportResultDTO> {
 				case LOCALTIME:
 					object.put(COLUMN_PREFIX + i, ((java.sql.Time) value).toLocalTime());
 					break;
-				case UUID, BIGDECIMAL, BOOLEAN, INTEGER, LONG, STRING:
+				case UUID, BIGDECIMAL, BOOLEAN, INTEGER, LONG:
 					object.put(COLUMN_PREFIX + i, value);
+					break;
+				case STRING:
+					object.put(COLUMN_PREFIX + i, value.toString());
 					break;
 				case FILE:
 					break;

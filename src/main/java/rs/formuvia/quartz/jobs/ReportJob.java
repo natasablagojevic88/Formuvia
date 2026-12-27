@@ -517,13 +517,22 @@ public class ReportJob implements Job {
 		}
 	}
 
+	private static String csvValue(String value, String delimiter) {
+		if (value == null)
+			return "";
+		if (value.contains(delimiter) || value.contains("\"") || value.contains("\n") || value.contains("\r"))
+			return "\"" + value.replace("\"", "\"\"") + "\"";
+		return value;
+	}
+
 	private byte[] createCsvFile(ReportResultDTO result, String delimiter) {
 		try {
 			StringWriter stringWriter = new StringWriter();
 			BufferedWriter bufferedWriter = new BufferedWriter(stringWriter);
 
 			String[] titles = result.getColumns().stream().map(a -> a.getName()).toArray(String[]::new);
-			bufferedWriter.write(Arrays.asList(titles).stream().collect(Collectors.joining(delimiter)));
+			bufferedWriter.write(
+					Arrays.stream(titles).map(a -> csvValue(a, delimiter)).collect(Collectors.joining(delimiter)));
 			bufferedWriter.newLine();
 
 			for (LinkedHashMap<String, Object> item : result.getList()) {
@@ -562,7 +571,8 @@ public class ReportJob implements Job {
 
 					}
 				}
-				bufferedWriter.write(Arrays.asList(row).stream().collect(Collectors.joining(delimiter)));
+				bufferedWriter.write(
+						Arrays.stream(row).map(a -> csvValue(a, delimiter)).collect(Collectors.joining(delimiter)));
 				bufferedWriter.newLine();
 			}
 

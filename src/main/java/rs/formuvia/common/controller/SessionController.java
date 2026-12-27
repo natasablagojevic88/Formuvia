@@ -42,9 +42,9 @@ public class SessionController {
 	@Path(ApiRoute.sessionChangePassword)
 	@Produces(MediaType.APPLICATION_JSON)
 	@Consumes(MediaType.APPLICATION_JSON)
-	@Operation(summary = "Change own password", description = "Sets a new password for the signed-in user. The new password is sent twice and both values must match; the current password is not required. The password is stored as a bcrypt hash. The current session stays active. The response body is empty.", requestBody = @RequestBody(description = "New password and its confirmation", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ChangePasswordDTO.class))), responses = {
+	@Operation(summary = "Change own password", description = "Sets a new password for the signed-in user. The new password is sent twice and both values must match; the current password has to be correct. The password is stored as a bcrypt hash. The current session and the other sessions of the user stay active. The response body is empty.", requestBody = @RequestBody(description = "Current password, new password and its confirmation", required = true, content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ChangePasswordDTO.class))), responses = {
 			@ApiResponse(responseCode = "204", description = "Password changed"),
-			@ApiResponse(responseCode = "400", description = "A field is missing or the new password and its confirmation do not match", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
+			@ApiResponse(responseCode = "400", description = "A field is missing, the current password is not correct, or the new password and its confirmation do not match", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))),
 			@ApiResponse(responseCode = "401", description = "No valid session, the access token cookie is removed", content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = ErrorDetail.class))) })
 	public Response getChangePassword(@Valid ChangePasswordDTO changePasswordDTO) {
 		this.sessionService.changePassword(changePasswordDTO);

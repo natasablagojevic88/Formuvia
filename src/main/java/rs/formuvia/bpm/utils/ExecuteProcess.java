@@ -115,9 +115,6 @@ public class ExecuteProcess implements ExecuteQuery<Void> {
 		goToNextStep(itemsWithoutParent, object, connection, null, bpmProcessExecute, this.httpServletRequest,
 				this.dataId);
 
-		if (itemsWithoutParent.isEmpty())
-			endProcess(bpmProcessExecute.getId(), connection, true);
-
 		return null;
 	}
 
@@ -275,6 +272,13 @@ public class ExecuteProcess implements ExecuteQuery<Void> {
 			bpmProcessExecuteItem = databaseService.save(bpmProcessExecuteItem, connection);
 			itemsExecute.add(bpmProcessExecuteItem);
 		}
+
+		DatabaseParameter activeParameter = DatabaseParameter.singleFilter(
+				DatabaseFilter.valueOf("processExecuteId", bpmProcessExecute.getId().toString()),
+				DatabaseFilter.valueOf("status", BpmExecuteStatus.ACTIVE.name()));
+
+		if (!databaseService.exists(activeParameter, BpmProcessExecuteItemDTO.class, connection))
+			endProcess(bpmProcessExecute.getId(), connection, true);
 
 		for (BpmProcessExecuteItem executeItem : itemsExecute.stream()
 				.filter(a -> a.getStatus().equals(BpmExecuteStatus.ACTIVE)).toList()) {

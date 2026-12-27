@@ -25,6 +25,6 @@ and coalesce(r.code,'admin') = ANY(?)
 AND coalesce(ji.id::text,'') LIKE (?)
 order by 
 case when ? = 1 then qjb.job_name end asc,
-case when ? = 6 then s.end_time end desc,
+case when ? = 6 then s.end_time END DESC NULLS last,
 qjb.job_name
 LIMIT ?

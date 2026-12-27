@@ -14,6 +14,7 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.Response;
 import rs.formuvia.common.service.CommonService;
 import rs.formuvia.database.service.DatabaseService;
+import rs.formuvia.database.utils.LoadStaticData;
 import rs.formuvia.exceptions.CommonException;
 import rs.formuvia.export.dto.ChooseRoutineDTO;
 import rs.formuvia.export.service.ExportSchemaService;
@@ -85,6 +86,7 @@ public class ExportSchemaServiceImpl implements ExportSchemaService {
 	public void getImportSchema(UUID fileUploadDTO) {
 		ImportSchema importSchema = new ImportSchema(httpServletRequest, fileUploadDTO);
 		this.databaseService.executeQuery(importSchema);
+		this.databaseService.executeQuery(new LoadStaticData());
 
 	}
 

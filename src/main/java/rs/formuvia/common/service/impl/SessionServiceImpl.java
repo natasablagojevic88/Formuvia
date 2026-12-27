@@ -1,12 +1,14 @@
 package rs.formuvia.common.service.impl;
 
 import java.net.HttpURLConnection;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.jvnet.hk2.annotations.Service;
 
+import at.favre.lib.crypto.bcrypt.BCrypt;
 import jakarta.inject.Inject;
 import rs.formuvia.administration.entity.AppUser;
 import rs.formuvia.administration.utils.UpdateAppUser;
@@ -144,6 +146,14 @@ public class SessionServiceImpl implements SessionService {
 		}
 
 		AppUser appUser = this.databaseService.findById(commonService.getUser().getId(), AppUser.class);
+
+		boolean verified = BCrypt.verifyer().verify(
+				changePasswordDTO.getCurrentPassword().getBytes(StandardCharsets.UTF_8),
+				appUser.getPassword().getBytes()).verified;
+
+		if (!verified)
+			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "wrongCurrentPassword", null);
+
 		appUser.setPassword(UpdateAppUser.convertPasswordToHash(changePasswordDTO.getNewPassword()));
 		this.databaseService.save(appUser);
 	}

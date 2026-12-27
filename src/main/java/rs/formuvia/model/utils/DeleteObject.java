@@ -54,7 +54,8 @@ public class DeleteObject implements ExecuteQuery<Void> {
 			this.commonService.checkRole(modelDTO.getDeleteRoleCode());
 		LinkedHashMap<String, Object> item = CreateForm.findObjectById(id, modelDTO, connection, resourceBundleService);
 
-		if (UpdateObject.processRunningWithParents(modelDTO.getId(), id, null, connection))
+		if (UpdateObject.processRunningWithParents(modelDTO.getId(), id, null, connection)
+				|| UpdateObject.processRunningInChildren(modelDTO.getId(), id, this.commonService, connection))
 			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "processIsRunningCantDeleteItem", null);
 
 		String query = sqlQueryWriterService.deleteQuery(modelDTO.getCode());

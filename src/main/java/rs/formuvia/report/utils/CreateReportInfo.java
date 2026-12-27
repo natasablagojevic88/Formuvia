@@ -47,15 +47,20 @@ public class CreateReportInfo implements ExecuteQuery<ReportInfoDTO> {
 			reportInfoParameterDTO.setCode(parameter.getCode());
 			reportInfoParameterDTO.setNullable(parameter.getNullable());
 
-			if (StringUtils.notNull(parameter.getDefaultValue()))
-				reportInfoParameterDTO.setDefaultValue(this.databaseService
-						.executeNativeQuery(parameter.getDefaultValue(), null, Object.class, connection).getFirst());
+			if (StringUtils.notNull(parameter.getDefaultValue())) {
+				List<Object> defaultValues = this.databaseService.executeNativeQuery(parameter.getDefaultValue(), null,
+						Object.class, connection);
+				reportInfoParameterDTO.setDefaultValue(defaultValues.isEmpty() ? null : defaultValues.getFirst());
+			}
 
 			if (StringUtils.notNull(parameter.getListOfValues())) {
 				List<Object[]> listOfValues = this.databaseService.executeNativeQuery(parameter.getListOfValues(), null,
 						Object[].class, connection);
-				reportInfoParameterDTO.setListOfValues(listOfValues.stream()
-						.map(a -> new ComboboxDTO(a[0], this.resourceBundleService.getText(a[1].toString()))).toList());
+				reportInfoParameterDTO
+						.setListOfValues(listOfValues.stream()
+								.map(a -> new ComboboxDTO(a[0],
+										a[1] == null ? "" : this.resourceBundleService.getText(a[1].toString())))
+								.toList());
 			}
 			reportInfoParameterDTO.setName(this.resourceBundleService.getText(parameter.getName()));
 			reportInfoParameterDTO.setType(parameter.getColumnType());

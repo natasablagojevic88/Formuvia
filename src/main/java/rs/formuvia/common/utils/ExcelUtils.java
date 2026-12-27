@@ -36,6 +36,7 @@ public class ExcelUtils {
 	private static final String STRING_FORMAT = "@";
 	public static final String COMMON_YES = "common.yes";
 	public static final String COMMON_NO = "common.no";
+	private static final Integer MAXIMUM_STRING_LENGT = 32767;
 
 	public static XSSFCell createTableTitleCell(XSSFWorkbook workbook, XSSFRow row, int index, String text) {
 		XSSFCell cell = row.createCell(index);
@@ -189,7 +190,10 @@ public class ExcelUtils {
 		}
 		case STRING, UUID, FILE:
 			if (StringUtils.isNull(listOfValues) || listOfValues.isEmpty()) {
-				xssfCell.setCellValue(value.toString());
+				String stringValue = value.toString();
+				if (stringValue.length() > MAXIMUM_STRING_LENGT)
+					stringValue = stringValue.toString().substring(0, MAXIMUM_STRING_LENGT);
+				xssfCell.setCellValue(stringValue.toString());
 			} else {
 				ComboboxDTO box = listOfValues.stream().filter(a -> a.getValue().toString().equals(value.toString()))
 						.findFirst().orElse(null);

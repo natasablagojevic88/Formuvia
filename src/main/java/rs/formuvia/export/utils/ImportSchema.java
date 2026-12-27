@@ -79,7 +79,7 @@ public class ImportSchema implements ExecuteQuery<Void> {
 
 		if (!exportSchema.getSchemaName().equals(InitScriptExecute.findCurrentSchema(databaseService, connection)))
 			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "importWrongSchema",
-					InitScriptExecute.findCurrentSchema(databaseService, connection));
+					exportSchema.getSchemaName());
 		ImportSchemaMapper importSchemaMapper = new ImportSchemaMapper();
 		createRoles(exportSchema, importSchemaMapper, connection);
 		replaceModelRole(exportSchema.getModels(), importSchemaMapper);
@@ -191,7 +191,7 @@ public class ImportSchema implements ExecuteQuery<Void> {
 				UUID oldId = modelColumn.getId();
 				modelColumn.setId(null);
 				UpdateColumnModel updateColumnModel = new UpdateColumnModel(
-						this.modelMapper.map(modelColumn, ModelColumnDTO.class));
+						this.modelMapper.map(modelColumn, ModelColumnDTO.class), false);
 				ModelColumnExtendedDTO newColumn = this.databaseService.executeQuery(updateColumnModel, connection);
 				importSchemaMapper.getModelColumns().put(oldId, newColumn.getId());
 

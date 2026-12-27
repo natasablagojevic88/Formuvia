@@ -34,7 +34,7 @@ public class ModelColumnServiceImpl implements ModelColumnService {
 
 	@Override
 	public ModelColumnExtendedDTO getUpdate(ModelColumnDTO modelColumnDTO) {
-		UpdateColumnModel updateColumnModel = new UpdateColumnModel(modelColumnDTO);
+		UpdateColumnModel updateColumnModel = new UpdateColumnModel(modelColumnDTO, true);
 		return databaseService.executeQuery(updateColumnModel);
 	}
 

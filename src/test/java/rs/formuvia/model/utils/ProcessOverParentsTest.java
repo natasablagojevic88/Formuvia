@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,7 +19,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import jakarta.servlet.http.HttpServletRequest;
 import rs.formuvia.bpm.utils.ExecuteProcess;
+import rs.formuvia.common.service.impl.CommonServiceImpl;
 import rs.formuvia.database.service.DatabaseService;
 import rs.formuvia.database.utils.DatabaseParameter;
 import rs.formuvia.model.dto.ModelDTO;
@@ -27,7 +30,8 @@ import rs.formuvia.utils.StaticData;
 
 /**
  * A process that runs on a record locks everything under it as well: invoice - item - serial
- * number, any number of levels.
+ * number, any number of levels. A record cannot be deleted either while a
+ * process runs on something under it, because that would be deleted with it.
  */
 class ProcessOverParentsTest {
 
@@ -44,6 +48,8 @@ class ProcessOverParentsTest {
 	/** record -> table a process runs on */
 	private final Map<UUID, UUID> running = new HashMap<>();
 
+	private final List<String> queries = new ArrayList<>();
+
 	private List<ModelDTO> modelsBefore;
 	private final Map<Field, Object> servicesBefore = new HashMap<>();
 
@@ -55,7 +61,7 @@ class ProcessOverParentsTest {
 		DatabaseService database = (DatabaseService) Proxy.newProxyInstance(getClass().getClassLoader(),
 				new Class[] { DatabaseService.class }, (_, method, args) -> switch (method.getName()) {
 				case "exists" -> isRunning((DatabaseParameter) args[0]);
-				case "executeNativeQuery" -> parentOf((String) args[0], (Map<?, ?>) args[1]);
+				case "executeNativeQuery" -> answer((String) args[0], (Map<?, ?>) args[1]);
 				default -> throw new UnsupportedOperationException(method.getName());
 				});
 		for (Class<?> owner : List.of(UpdateObject.class, ExecuteProcess.class)) {
@@ -108,6 +114,45 @@ class ProcessOverParentsTest {
 	}
 
 	@Test
+	void aProcessOnAnItemStopsTheInvoiceFromBeingDeleted() {
+		assertFalse(runsUnder(invoice, invoiceRow));
+		running.put(itemRow, item.getId());
+		assertTrue(runsUnder(invoice, invoiceRow));
+		assertFalse(runsUnder(item, itemRow), "only what is under the record counts here");
+	}
+
+	@Test
+	void aProcessSeveralLevelsDownIsFound() {
+		running.put(serialRow, serial.getId());
+		assertTrue(runsUnder(invoice, invoiceRow));
+		assertTrue(runsUnder(item, itemRow));
+	}
+
+	@Test
+	void aProcessUnderAnotherInvoiceDoesNotCount() {
+		UUID otherInvoice = UUID.randomUUID();
+		UUID otherItem = UUID.randomUUID();
+		parents.put(otherItem, otherInvoice);
+		running.put(otherItem, item.getId());
+		assertFalse(runsUnder(invoice, invoiceRow));
+		assertTrue(runsUnder(invoice, otherInvoice));
+	}
+
+	@Test
+	void theRowsOfOneTableAreAskedForAtOnce() {
+		for (int i = 0; i < 50; i++)
+			parents.put(UUID.randomUUID(), invoiceRow);
+		assertFalse(runsUnder(invoice, invoiceRow));
+		assertEquals(4, queries.size(), "rows and process for each of the two subtables");
+	}
+
+	@Test
+	void nothingIsAskedBelowATableWithoutRows() {
+		assertFalse(runsUnder(invoice, UUID.randomUUID()));
+		assertEquals(1, queries.size(), "an empty list would go to the database as text[], which is not comparable to uuid");
+	}
+
+	@Test
 	void aParentThatIsNotAnIdentifierIsNoParent() {
 		LinkedHashMap<String, Object> body = new LinkedHashMap<>();
 		assertNull(UpdateObject.findParentIdFromBody(body));
@@ -120,6 +165,29 @@ class ProcessOverParentsTest {
 
 	private Boolean locked(ModelDTO model, UUID row, UUID parent) {
 		return UpdateObject.processRunningWithParents(model.getId(), row, parent, null);
+	}
+
+	private Boolean runsUnder(ModelDTO model, UUID row) {
+		queries.clear();
+		return UpdateObject.processRunningInChildren(model.getId(), row, new CommonServiceImpl((HttpServletRequest) null),
+				null);
+	}
+
+	private List<?> answer(String query, Map<?, ?> parameters) {
+		queries.add(query);
+		if (query.startsWith("select exists")) {
+			List<Object> rows = Arrays.asList((Object[]) parameters.get(2));
+			return List.of(running.entrySet().stream()
+					.anyMatch(a -> a.getValue().equals(parameters.get(1)) && rows.contains(a.getKey())));
+		}
+		if (query.startsWith("select id")) {
+			assertTrue(query.matches("select id from (invoice_item|serial_number) where parent = ANY\\(\\?\\)"), query);
+			List<Object> above = Arrays.asList((Object[]) parameters.get(1));
+			UUID table = query.contains("invoice_item") ? item.getId() : serial.getId();
+			return parents.entrySet().stream().filter(a -> above.contains(a.getValue())).map(Map.Entry::getKey)
+					.filter(a -> !a.equals(serialRow) || table.equals(serial.getId())).toList();
+		}
+		return parentOf(query, parameters);
 	}
 
 	private Boolean isRunning(DatabaseParameter parameter) {

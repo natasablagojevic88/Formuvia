@@ -25,6 +25,7 @@ import rs.formuvia.bpm.entity.BpmItemChangeColumn;
 import rs.formuvia.bpm.entity.BpmItemMailReceive;
 import rs.formuvia.bpm.entity.BpmItemPrevious;
 import rs.formuvia.bpm.entity.BpmModel;
+import rs.formuvia.bpm.entity.BpmProcessExecuteItem;
 import rs.formuvia.bpm.enums.BpmExecuteType;
 import rs.formuvia.database.enums.SearchOperation;
 import rs.formuvia.database.service.DatabaseService;
@@ -133,6 +134,10 @@ public class UpdateBpmModel implements ExecuteQuery<BpmModelDTO> {
 
 		for (BpmItem itemToDelete : currentItem.stream()
 				.filter(a -> !items.stream().map(b -> b.getId()).toList().contains(a.getId())).toList()) {
+			if (this.databaseService.exists(
+					DatabaseParameter.valueOf(DatabaseFilter.valueOf("bpmItem", itemToDelete.getId().toString())),
+					BpmProcessExecuteItem.class, connection))
+				throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "bpmItemUsed", itemToDelete.getName());
 			this.databaseService.delete(itemToDelete, connection);
 		}
 

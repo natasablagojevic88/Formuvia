@@ -2,6 +2,7 @@ package rs.formuvia.quartz.utils;
 
 import java.net.HttpURLConnection;
 import java.sql.Connection;
+import java.util.Date;
 import java.util.UUID;
 
 import org.apache.logging.log4j.LogManager;
@@ -106,7 +107,11 @@ public class JobItemUpdate implements ExecuteQuery<JobItemDTO> {
 				jobItemDTO.getModelId());
 		Trigger trigger = createTrigger(jobItemDTO, jobDetail);
 
+		if (sendError && jobItemDTO.getActive() && trigger.getFireTimeAfter(new Date()) == null)
+			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "jobNeverRuns", null);
+
 		try {
+
 			StaticData.databaseScheduler.addJob(jobDetail, true, true);
 
 			if (jobItemDTO.getActive()) {

@@ -153,7 +153,8 @@ public class CreateForm implements ExecuteQuery<ObjectFormDTO> {
 			ResourceBundleService resourceBundleService) {
 		List<Object[]> objects = databaseService.executeNativeQuery(listOfValuesQuery, null, Object[].class,
 				connection);
-		return objects.stream().map(a -> new ComboboxDTO(a[0], resourceBundleService.getText(a[1].toString())))
+		return objects.stream()
+				.map(a -> new ComboboxDTO(a[0], a[1] == null ? "" : resourceBundleService.getText(a[1].toString())))
 				.toList();
 	}
 
