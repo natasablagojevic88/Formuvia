@@ -33,6 +33,7 @@ import jakarta.ws.rs.ext.Provider;
 import rs.formuvia.administration.entity.AppUser;
 import rs.formuvia.common.dto.TokenDTO;
 import rs.formuvia.common.entity.Token;
+import rs.formuvia.common.enums.TokenType;
 import rs.formuvia.common.service.CommonService;
 import rs.formuvia.common.service.impl.LoginServiceImpl;
 import rs.formuvia.database.service.DatabaseService;
@@ -53,7 +54,8 @@ public class CustomContainerRequestFilter implements ContainerRequestFilter {
 	@Context
 	private HttpServletResponse httpServletResponse;
 
-	private String[] apiNonAuthorized = new String[] { ApiRoute.login, "/openapi.json", ApiRoute.openApiModule };
+	private String[] apiNonAuthorized = new String[] { ApiRoute.login, ApiRoute.loginCode, "/openapi.json",
+			ApiRoute.openApiModule };
 	private final String executeUrl = "/execute/";
 
 	@Inject
@@ -216,6 +218,9 @@ public class CustomContainerRequestFilter implements ContainerRequestFilter {
 				.findAll(DatabaseParameter.valueOf(DatabaseFilter.valueOf("accessToken", cookie.getValue())),
 						TokenDTO.class)
 				.stream().findFirst().orElseThrow(() -> new UnAuthorizedException());
+
+		if (!tokenDTO.getType().equals(TokenType.PERMANENT))
+			throw new UnAuthorizedException();
 
 		LocalDateTime now = LocalDateTime.now();
 

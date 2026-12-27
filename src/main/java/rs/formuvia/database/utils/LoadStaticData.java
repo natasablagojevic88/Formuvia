@@ -21,6 +21,7 @@ import rs.formuvia.bpm.dto.BpmItemDTO;
 import rs.formuvia.bpm.dto.BpmItemMailReceiveDTO;
 import rs.formuvia.bpm.dto.BpmItemPreviousDTO;
 import rs.formuvia.bpm.dto.BpmModelDTO;
+import rs.formuvia.common.dto.SystemConfigurationDTO;
 import rs.formuvia.common.dto.TranslationDTO;
 import rs.formuvia.database.service.DatabaseService;
 import rs.formuvia.database.service.impl.DatabaseServiceImpl;
@@ -74,6 +75,7 @@ public class LoadStaticData implements ExecuteQuery<Void> {
 		StaticData.bpmGroupUsers = this.databaseService.findAll(null, BpmGroupUserDTO.class, connection);
 		StaticData.rabbitmqs = this.databaseService.findAll(null, RabbitServerDTO.class, connection);
 		StaticData.rabbitmqModels = this.databaseService.findAll(null, ModelRabbitDTO.class, connection);
+		StaticData.systemConfigurations = this.databaseService.findAll(null, SystemConfigurationDTO.class, connection);
 
 		List<TranslationDTO> listTranslation = this.databaseService.findAll(null, TranslationDTO.class, connection);
 		Map<String, TranslationDTO> mapTranslation = new ConcurrentHashMap<>();

@@ -27,6 +27,7 @@ import rs.formuvia.bpm.dto.BpmItemDTO;
 import rs.formuvia.bpm.dto.BpmItemMailReceiveDTO;
 import rs.formuvia.bpm.dto.BpmItemPreviousDTO;
 import rs.formuvia.bpm.dto.BpmModelDTO;
+import rs.formuvia.common.dto.SystemConfigurationDTO;
 import rs.formuvia.common.dto.TranslationDTO;
 import rs.formuvia.common.utils.NotificationListen;
 import rs.formuvia.database.service.DatabaseService;
@@ -169,7 +170,10 @@ public class DatabaseListenJob implements Job {
 							StaticData.translation = listTranslation;
 							StaticData.mapTranslation = mapTranslation;
 							break;
-
+						case listen_system_configuration:
+							StaticData.systemConfigurations = this.databaseService.findAll(null,
+									SystemConfigurationDTO.class);
+							break;
 						}
 					} else if (nameNotification.contains(NOTIFICATION_LISTEN)) {
 						NotificationListen notificationListen = StaticData.JSONB.fromJson(notification.getParameter(),

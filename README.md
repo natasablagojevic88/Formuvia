@@ -44,6 +44,7 @@ To try it out, go to [Running with Docker](#running-with-docker). The next secti
 ## The server in detail
 
 - Login with cookie-based sessions (HTTP-only access token, automatically refreshed)
+- Sign-in code by mail: the system settings (`system_configuration`, `GET`/`POST /api/system-configuration`, administrator only) hold whether a login asks for a code, the mail server it goes through, how many times a code may be tried and the mail itself, with `#CODE#` where the code stands. The login then answers with the header `Use-Mfa: true` and a short-lived cookie, and `POST /api/login/code` with the code from the mail starts the session
 - Role-based access (`admin`, `user`), with roles assigned per user
 - User administration (list with paging, filtering and sorting; create, edit, delete)
 - Change own password
@@ -149,6 +150,9 @@ Most important settings:
 | `cookie.same.site` | `Strict`, `Lax` or `None` | `Strict` |
 | `cookie.access.token.duration.minutes` | Access token lifetime | `10` |
 | `cookie.refresh.token.duration.minutes` | Session lifetime | `10080` (7 days) |
+| `cookie.temporary.token.name` | Name of the cookie that holds the login between the password and the sign-in code | `temporary_token` |
+| `cookie.temporary.token.duration.minutes` | How long a sign-in code is valid | `5` |
+| `cookie.temporary.token.length` | Number of digits of the sign-in code | `8` |
 | `webhook.cert.header` | Header in which the proxy in front of Tomcat passes the client certificate of a webhook call; empty = no header is trusted and only a handshake done by Tomcat itself counts (see [Webhook calls with a certificate](#webhook-calls-with-a-certificate)) | `X-Forwarded-Tls-Client-Cert` |
 | `forward.ip-adress.header` | Header with the client IP when behind a reverse proxy | `X-Real-IP` |
 | `files.path` | Folder where uploaded files are stored; `${user.home}` is replaced with the home of the user running the server | `${user.home}/.formuvia-files` |

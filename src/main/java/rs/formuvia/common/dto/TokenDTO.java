@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import rs.formuvia.common.entity.Token;
+import rs.formuvia.common.enums.TokenType;
 import rs.formuvia.database.annotations.EntityClass;
 import rs.formuvia.utils.RoleList;
 
@@ -22,6 +23,8 @@ public class TokenDTO {
 
 	private UUID appUserId;
 
+	private TokenType type;
+
 	private String accessToken;
 
 	private LocalDateTime accessTokenExipires;
@@ -31,4 +34,6 @@ public class TokenDTO {
 	private LocalDateTime refreshTokenExipires;
 
 	private Boolean active = true;
+
+	private String temporaryCode;
 }

@@ -15,6 +15,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import rs.formuvia.administration.entity.AppUser;
+import rs.formuvia.common.enums.TokenType;
 
 @Setter
 @Getter
@@ -32,18 +33,24 @@ public class Token {
 	@JoinColumn(name = "appuser", nullable = false, foreignKey = @ForeignKey(name = "fk_token_appuser"))
 	private AppUser appUser;
 
+	@Column(nullable = false)
+	private TokenType type;
+
 	@Column(name = "access_token", nullable = false)
 	private String accessToken;
 
 	@Column(name = "access_token_exipires", nullable = false)
 	private LocalDateTime accessTokenExipires;
 
-	@Column(name = "refresh_token", nullable = false)
+	@Column(name = "refresh_token")
 	private String refreshToken;
 
-	@Column(name = "refresh_token_exipires", nullable = false)
+	@Column(name = "refresh_token_exipires")
 	private LocalDateTime refreshTokenExipires;
 
 	@Column(nullable = false)
 	private Boolean active = true;
+
+	@Column(name = "temporary_code")
+	private String temporaryCode;
 }

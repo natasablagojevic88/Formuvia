@@ -32,6 +32,7 @@ import rs.formuvia.bpm.dto.BpmItemMailReceiveDTO;
 import rs.formuvia.bpm.dto.BpmItemPreviousDTO;
 import rs.formuvia.bpm.dto.BpmModelDTO;
 import rs.formuvia.common.dto.ComboboxDTO;
+import rs.formuvia.common.dto.SystemConfigurationDTO;
 import rs.formuvia.common.dto.TranslationDTO;
 import rs.formuvia.model.dto.ModelColumnConditionDTO;
 import rs.formuvia.model.dto.ModelColumnDTO;
@@ -95,6 +96,7 @@ public class StaticData {
 	public static volatile List<RabbitServerDTO> rabbitmqs = new ArrayList<>();
 	public static volatile List<ModelRabbitDTO> rabbitmqModels = new ArrayList<>();
 	public static volatile List<TranslationDTO> translation = new ArrayList<>();
+	public static volatile List<SystemConfigurationDTO> systemConfigurations = new ArrayList<>();
 
 	public static volatile Map<UUID, List<ComboboxDTO>> modelCodebook = new ConcurrentHashMap<>();
 	public static volatile Set<UUID> modelsToListen = ConcurrentHashMap.newKeySet();

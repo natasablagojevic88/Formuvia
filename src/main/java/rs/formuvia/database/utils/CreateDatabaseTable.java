@@ -204,6 +204,9 @@ public class CreateDatabaseTable<C> implements ExecuteQuery<DatabaseTable<C>> {
 					.map(a -> new ComboboxDTO(a.getId(), a.getModelName() + " - " + a.getRabbitServerName())).toList();
 		case listen_translation:
 			return StaticData.translation.stream().map(a -> new ComboboxDTO(a.getId(), a.getCode())).toList();
+		case listen_system_configuration:
+			return StaticData.systemConfigurations.stream().map(a -> new ComboboxDTO(a.getId(), a.getId().toString()))
+					.toList();
 
 		}
 

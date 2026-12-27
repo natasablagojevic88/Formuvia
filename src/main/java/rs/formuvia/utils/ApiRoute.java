@@ -4,6 +4,7 @@ public class ApiRoute {
 
 	public static final String login = "/login";
 	public static final String loginLogout = "/login/logout";
+	public static final String loginCode = "/login/code";
 
 	public static final String session = "/session";
 	public static final String sessionChangePassword = "/session/change-password";
@@ -165,4 +166,6 @@ public class ApiRoute {
 	public static final String exportSchema = "/export-schema";
 	public static final String exportSchemaRoutines = "/export-schema/routines";
 	public static final String importSchema = "/import-schema/{fileTemplateId}";
+
+	public static final String systemConfiguration = "/system-configuration";
 }
