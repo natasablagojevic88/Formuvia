@@ -57,8 +57,10 @@ import rs.formuvia.model.dto.ModelDTO;
 import rs.formuvia.model.entity.Model;
 import rs.formuvia.model.entity.ModelColumn;
 import rs.formuvia.model.entity.ModelFile;
+import rs.formuvia.model.enums.ModelType;
 import rs.formuvia.model.service.impl.ModelPreviewServiceImpl;
 import rs.formuvia.quartz.jobs.DatabaseListenCheckConnectionJob;
+import rs.formuvia.report.service.impl.ReportPreviewServiceImpl;
 import rs.formuvia.utils.StaticData;
 import rs.formuvia.utils.StringUtils;
 
@@ -415,8 +417,10 @@ public class UpdateColumnModel implements ExecuteQuery<ModelColumnExtendedDTO> {
 			modelColumnDTO.setTextArea(false);
 		}
 
-		if (StringUtils.hasText(modelColumnDTO.getDefaultValueSql()))
+		if (StringUtils.hasText(modelColumnDTO.getDefaultValueSql())) {
 			checkDefaultValue(modelColumnDTO.getDefaultValueSql());
+			checkParentInDefaultQuery(modelColumnDTO.getDefaultValueSql(), model);
+		}
 
 		if (StringUtils.hasText(modelColumnDTO.getListOfValuesSql()))
 			checkListOfValuesQuery(modelColumnDTO.getListOfValuesSql());
@@ -440,6 +444,29 @@ public class UpdateColumnModel implements ExecuteQuery<ModelColumnExtendedDTO> {
 		} else {
 			modelColumnDTO.setInitSortDirection(null);
 		}
+
+	}
+
+	@SuppressWarnings("unchecked")
+	private void checkParentInDefaultQuery(String query, Model model) {
+
+		Object[] queryPart = ReportPreviewServiceImpl.getQueryPart(query);
+		List<String> parameters = (List<String>) queryPart[1];
+
+		if (parameters.isEmpty())
+			return;
+
+		if (parameters.contains(UpdateModel.PARENT_COLUMN_NAME)) {
+			if (!model.getParent().getType().equals(ModelType.TABLE))
+				throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "parentNotAllowInDefaultQuery", query);
+		} else {
+			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "onlyParentParameterAllowInDefaultQuery",
+					query);
+		}
+
+		if (parameters.stream().anyMatch(a -> !a.equals(UpdateModel.PARENT_COLUMN_NAME)))
+			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "onlyParentParameterAllowInDefaultQuery",
+					query);
 
 	}
 

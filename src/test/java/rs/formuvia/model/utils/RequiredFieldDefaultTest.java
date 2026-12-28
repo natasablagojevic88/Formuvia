@@ -36,6 +36,7 @@ class RequiredFieldDefaultTest {
 
 	private final Map<String, List<Object>> answers = new HashMap<>();
 	private final List<String> asked = new ArrayList<>();
+	private final List<Object> parametersAsked = new ArrayList<>();
 	private final Map<Field, Object> before = new HashMap<>();
 	private String languageBefore;
 
@@ -48,7 +49,9 @@ class RequiredFieldDefaultTest {
 					if (!method.getName().equals("executeNativeQuery"))
 						throw new UnsupportedOperationException(method.getName());
 					asked.add((String) args[0]);
-					return answers.get(args[0]);
+					parametersAsked.add(args[1] == null ? Map.of() : args[1]);
+					// the query comes written out again by the parser, with its words in capitals
+					return answers.get(((String) args[0]).toLowerCase());
 				});
 		for (Class<?> owner : List.of(UpdateObject.class, CreateForm.class)) {
 			Field field = owner.getDeclaredField("databaseService");
@@ -70,7 +73,7 @@ class RequiredFieldDefaultTest {
 
 	@Test
 	void anEmptyRequiredFieldOfANewRecordTakesTheDefaultValue() throws Exception {
-		answers.put("select 'NEW'", List.of("NEW"));
+		answers.put("select 'new'", List.of("NEW"));
 		LinkedHashMap<String, Object> record = new LinkedHashMap<>();
 		check(record, column("status", "select 'NEW'"));
 		assertEquals("NEW", record.get("status"));
@@ -91,7 +94,7 @@ class RequiredFieldDefaultTest {
 
 	@Test
 	void theFieldsAfterTheOneFilledInAreCheckedToo() {
-		answers.put("select 'NEW'", List.of("NEW"));
+		answers.put("select 'new'", List.of("NEW"));
 		refused(new LinkedHashMap<>(), column("status", "select 'NEW'"), column("number", null));
 	}
 
@@ -105,8 +108,37 @@ class RequiredFieldDefaultTest {
 
 	@Test
 	void aRequiredFieldClearedOnAnExistingRecordIsRefused() {
-		answers.put("select 'NEW'", List.of("NEW"));
+		answers.put("select 'new'", List.of("NEW"));
 		refused(new LinkedHashMap<>(Map.of("id", UUID.randomUUID().toString())), column("status", "select 'NEW'"));
+	}
+
+	@Test
+	void theQueryGetsTheParentFromTheExcelImport() throws Exception {
+		UUID parent = UUID.randomUUID();
+		theQueryGetsTheParent(parent, parent);
+	}
+
+	@Test
+	void theQueryGetsTheParentFromTheFormAndTheRestApi() throws Exception {
+		UUID parent = UUID.randomUUID();
+		theQueryGetsTheParent(parent.toString(), parent);
+	}
+
+	private void theQueryGetsTheParent(Object sent, UUID parent) throws Exception {
+		answers.put("select document_date from journal_order where id = ? or ? is null", List.of("2026-12-28"));
+		LinkedHashMap<String, Object> record = new LinkedHashMap<>(Map.of("parent", sent));
+		check(record, column("value_date",
+				"select document_date from journal_order where id = :parent or :parent is null"));
+		assertEquals("2026-12-28", record.get("value_date"));
+		assertEquals(List.of(Map.of(1, parent, 2, parent)), parametersAsked);
+	}
+
+	@Test
+	void withoutTheParentTheQueryDoesNotRun() {
+		CommonException refusal = assertThrows(CommonException.class, () -> check(new LinkedHashMap<>(),
+				column("value_date", "select document_date from journal_order where id = :parent")));
+		assertEquals("missingParentInDefaultQuery", refusal.getInMessage());
+		assertTrue(asked.isEmpty());
 	}
 
 	private static void refused(LinkedHashMap<String, Object> record, ModelColumnDTO... columns) {

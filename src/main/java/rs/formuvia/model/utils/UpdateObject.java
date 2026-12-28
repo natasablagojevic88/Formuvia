@@ -130,8 +130,11 @@ public class UpdateObject implements ExecuteQuery<LinkedHashMap<String, Object>>
 		if (StringUtils.isNull(object.get(UpdateModel.PARENT_COLUMN_NAME))) {
 			return null;
 		}
-
-		return object.get(UpdateModel.PARENT_COLUMN_NAME) instanceof UUID parent ? parent : null;
+		try {
+			return UUID.fromString(object.get(UpdateModel.PARENT_COLUMN_NAME).toString());
+		} catch (IllegalArgumentException e) {
+			return null;
+		}
 	}
 
 	public static Boolean processRunningWithParents(UUID modelId, UUID dataId, UUID parentId, Connection connection) {
@@ -302,8 +305,8 @@ public class UpdateObject implements ExecuteQuery<LinkedHashMap<String, Object>>
 
 			if (StringUtils.hasText(columnDTO.getDefaultValueSql())
 					&& StringUtils.isNull(object.get(SqlQueryWriterServiceImpl.defaultIdColumn))) {
-				object.put(columnDTO.getCode(),
-						CreateForm.createDefaultValue(columnDTO.getDefaultValueSql(), connection));
+				object.put(columnDTO.getCode(), CreateForm.createDefaultValue(columnDTO.getDefaultValueSql(),
+						findParentIdFromBody(object), connection));
 				if (StringUtils.notNull(object.get(columnDTO.getCode())))
 					continue;
 			}

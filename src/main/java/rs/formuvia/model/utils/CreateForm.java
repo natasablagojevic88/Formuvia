@@ -3,8 +3,10 @@ package rs.formuvia.model.utils;
 import java.net.HttpURLConnection;
 import java.sql.Connection;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -34,6 +36,7 @@ import rs.formuvia.model.dto.ModelDTO;
 import rs.formuvia.model.dto.ModelFileDTO;
 import rs.formuvia.model.dto.ObjectFormDTO;
 import rs.formuvia.model.service.impl.ModelPreviewServiceImpl;
+import rs.formuvia.report.service.impl.ReportPreviewServiceImpl;
 import rs.formuvia.utils.StaticData;
 import rs.formuvia.utils.StringUtils;
 
@@ -117,7 +120,8 @@ public class CreateForm implements ExecuteQuery<ObjectFormDTO> {
 			}
 
 			if (StringUtils.isNull(id) && StringUtils.hasText(column.getDefaultValueSql())) {
-				modelColumnPreviewDTO.setValue(createDefaultValue(column.getDefaultValueSql(), connection));
+				modelColumnPreviewDTO
+						.setValue(createDefaultValue(column.getDefaultValueSql(), this.parent, connection));
 			}
 
 			if (modelColumnPreviewDTO.getColumnType().equals(ColumnType.FILE)
@@ -141,8 +145,24 @@ public class CreateForm implements ExecuteQuery<ObjectFormDTO> {
 		return objectFormDTO;
 	}
 
-	public static Object createDefaultValue(String defaultQuery, Connection connection) {
-		List<Object> defaultValue = databaseService.executeNativeQuery(defaultQuery, null, Object.class, connection);
+	@SuppressWarnings("unchecked")
+	public static Object createDefaultValue(String defaultQuery, UUID parentId, Connection connection) {
+		Object[] queryPart = ReportPreviewServiceImpl.getQueryPart(defaultQuery);
+		String query = queryPart[0].toString();
+		List<String> parametersList = (List<String>) queryPart[1];
+		Map<Integer, Object> parameters = new HashMap<>();
+		if (!parametersList.isEmpty()) {
+			if (StringUtils.isNull(parentId))
+				throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "missingParentInDefaultQuery", query);
+
+			int index = 0;
+			for (String _ : parametersList) {
+				index++;
+				parameters.put(index, parentId);
+			}
+		}
+
+		List<Object> defaultValue = databaseService.executeNativeQuery(query, parameters, Object.class, connection);
 		if (defaultValue.isEmpty()) {
 			return null;
 		}
