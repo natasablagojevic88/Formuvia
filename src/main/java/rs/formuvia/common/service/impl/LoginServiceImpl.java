@@ -279,7 +279,7 @@ public class LoginServiceImpl implements LoginService {
 		}
 		this.databaseService.save(tokenCount);
 		if (!token.getTemporaryCode().equals(loginCodeDTO.getCode()))
-			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "wrondLoginCode", loginCodeDTO.getCode());
+			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "wrongLoginCode", loginCodeDTO.getCode());
 
 		Token accessToken = createToken(token.getAppUser(), false);
 		Token createAccressToken = this.databaseService.save(accessToken);

@@ -21,7 +21,6 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -150,9 +149,6 @@ class ExecuteWebhookServiceImplTest {
 	}
 
 	@Test
-	@Disabled("ExecuteWebhookServiceImpl.getExecute still starts with the old line ending in .findFirst().get(): "
-			+ "an unknown id throws NoSuchElementException (500) before orElseThrow is reached; remove that line "
-			+ "and use 'webhook' below it")
 	void anUnknownKeyIsRefusedLikeAWrongOne() {
 		webhook(null);
 		bearer();
@@ -256,9 +252,6 @@ class ExecuteWebhookServiceImplTest {
 	}
 
 	@Test
-	@Disabled("callerCertificate reads StaticData.appProperties.getProperty(WEBHOOK_HEADER_CERT).trim(): without "
-			+ "webhook.cert.header in application.properties that is a NullPointerException (500) instead of the "
-			+ "default header; use getProperty(WEBHOOK_HEADER_CERT, \"X-Forwarded-Tls-Client-Cert\")")
 	void withoutTheSettingTheHeaderOfTraefikIsRead() throws IOException {
 		StaticData.appProperties.remove(HEADER_KEY);
 		UUID id = webhook(body(pem("valid")));

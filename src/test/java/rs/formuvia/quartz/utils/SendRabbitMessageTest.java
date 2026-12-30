@@ -16,7 +16,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeoutException;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import com.rabbitmq.client.AMQP;
@@ -215,10 +214,6 @@ class SendRabbitMessageTest {
 		assertTrue(logs.isEmpty());
 	}
 
-	@Disabled("SendRabbitMessage checks the reply queue with queueDeclarePassive on the channel it sends with; "
-			+ "a missing queue comes back as the raw IOException of the client (NOT_FOUND - no queue ...), not as "
-			+ "a translated message. Proposed: RabbitConnection.checkExistsQueue (its own channel) and "
-			+ "CommonException(400, \"rabbitReplyQueueMissing\", replyTo); the key is in resource_bundle_error_*.")
 	@Test
 	void aReplyQueueThatDoesNotExistIsNamedInTheError() {
 		queues = Set.of();
@@ -228,8 +223,6 @@ class SendRabbitMessageTest {
 		assertEquals("formuvia.invoice.reply", ((CommonException) cause).getInObject());
 	}
 
-	@Disabled("The SEND row gets no end_time (a RECEIVE row does), and enter_time is taken only after "
-			+ "RabbitMQ confirmed the message. Proposed: enterTime before createChannel, endTime after the confirm.")
 	@Test
 	void theSendRowHasWhenItStartedAndEnded() throws Exception {
 		send(job(null, null));

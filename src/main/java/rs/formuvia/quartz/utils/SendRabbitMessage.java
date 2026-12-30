@@ -44,13 +44,16 @@ public class SendRabbitMessage implements ExecuteQuery<Void> {
 
 	@Override
 	public Void execute(Connection connection) throws Exception {
+		LocalDateTime enterTime = LocalDateTime.now();
 		try (Channel channel = rabbitConnection.createChannel()) {
 			channel.confirmSelect();
 			AtomicBoolean returned = new AtomicBoolean(false);
 			channel.addReturnListener(_ -> returned.set(true));
 
 			if (StringUtils.hasText(jobItem.getRabbitReplyTo()))
-				channel.queueDeclarePassive(jobItem.getRabbitReplyTo());
+				if (!RabbitConnection.checkExistsQueue(rabbitConnection, jobItem.getRabbitReplyTo()))
+					throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "rabbitReplyQueueMissing",
+							jobItem.getRabbitReplyTo());
 
 			AMQP.BasicProperties properties = new AMQP.BasicProperties.Builder().contentType(MediaType.APPLICATION_JSON)
 					.contentEncoding(StandardCharsets.UTF_8.name()).deliveryMode(2).messageId(jobLogId.toString())
@@ -70,7 +73,8 @@ public class SendRabbitMessage implements ExecuteQuery<Void> {
 			rabbitLog.setAction(jobItem.getRabbitType());
 			rabbitLog.setBody(jsonText);
 			rabbitLog.setCorrelationId(jobLogId.toString());
-			rabbitLog.setEnterTime(LocalDateTime.now());
+			rabbitLog.setEnterTime(enterTime);
+			rabbitLog.setEndTime(LocalDateTime.now());
 			rabbitLog.setExchange(jobItem.getRabbitExchange());
 			rabbitLog.setRabbitDirection(RabbitDirection.SEND);
 			rabbitLog.setRoute(jobItem.getRabbitRoute());

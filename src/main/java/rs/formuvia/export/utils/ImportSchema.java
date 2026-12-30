@@ -22,6 +22,7 @@ import rs.formuvia.common.service.impl.CommonServiceImpl;
 import rs.formuvia.common.service.impl.FileUploadServiceImpl;
 import rs.formuvia.database.service.DatabaseService;
 import rs.formuvia.database.service.impl.DatabaseServiceImpl;
+import rs.formuvia.database.utils.DatabaseParameter;
 import rs.formuvia.database.utils.ExecuteQuery;
 import rs.formuvia.exceptions.CommonException;
 import rs.formuvia.exceptions.ImportSchemaException;
@@ -32,6 +33,7 @@ import rs.formuvia.model.dto.ModelDTO;
 import rs.formuvia.model.dto.ModelJasperDTO;
 import rs.formuvia.model.dto.ModelProcedureDTO;
 import rs.formuvia.model.dto.ModelTriggerDTO;
+import rs.formuvia.model.entity.Model;
 import rs.formuvia.model.utils.UpdateColumnModel;
 import rs.formuvia.model.utils.UpdateModel;
 import rs.formuvia.model.utils.UpdateModelColumnCondition;
@@ -80,12 +82,17 @@ public class ImportSchema implements ExecuteQuery<Void> {
 		if (!exportSchema.getSchemaName().equals(InitScriptExecute.findCurrentSchema(databaseService, connection)))
 			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "importWrongSchema",
 					exportSchema.getSchemaName());
+
+		if (this.databaseService.exists(new DatabaseParameter(), Model.class, connection))
+			throw new CommonException(400, "importDatabaseNotEmpty", null);
+
 		ImportSchemaMapper importSchemaMapper = new ImportSchemaMapper();
 		createRoles(exportSchema, importSchemaMapper, connection);
 		replaceModelRole(exportSchema.getModels(), importSchemaMapper);
 		replaceOtherRole(exportSchema, importSchemaMapper);
 		addModel(exportSchema.getModels(), importSchemaMapper, connection);
 		replaceModel(exportSchema, importSchemaMapper);
+		addAdditionalRoutine(exportSchema.getAdditionalRoutines(), connection);
 		addColumn(exportSchema.getModelColumns(), importSchemaMapper, connection);
 		replaceModelColumn(exportSchema, importSchemaMapper);
 		addColumnCondition(exportSchema.getModelColumnConditions(), connection);
@@ -101,9 +108,11 @@ public class ImportSchema implements ExecuteQuery<Void> {
 		addReportsParameter(exportSchema.getReportParameters(), connection);
 		addSmtp(exportSchema.getSmtps(), importSchemaMapper, connection);
 		replaceSmtp(exportSchema, importSchemaMapper);
-		addJobs(exportSchema.getJobItems(), connection);
 		addTranslation(exportSchema.getTranslations(), connection);
-		addAdditionalRoutine(exportSchema.getAdditionalRoutines(), connection);
+		addJobs(exportSchema.getJobItems(), connection);
+
+		jsonFile.delete();
+		this.databaseService.delete(fileUpload, connection);
 
 		return null;
 	}
@@ -162,7 +171,13 @@ public class ImportSchema implements ExecuteQuery<Void> {
 				addModel(model.getChildren(), importSchemaMapper, connection);
 			}
 		} catch (Exception e) {
-			throwImportSchemaException("models", code, e);
+			if (e instanceof ImportSchemaException) {
+				throw e;
+
+			} else {
+				throwImportSchemaException("models", code, e);
+			}
+
 		}
 	}
 

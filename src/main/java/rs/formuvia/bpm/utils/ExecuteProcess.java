@@ -451,7 +451,7 @@ public class ExecuteProcess implements ExecuteQuery<Void> {
 			if (columnsWithCodebook.stream().filter(a -> a.getCode().equals(key)).count() > 0 && value != null) {
 				ModelColumnDTO column = columnsWithCodebook.stream().filter(a -> a.getCode().equals(key)).findFirst()
 						.get();
-				ComboboxDTO combobox = StaticData.modelCodebook.get(column.getCodebookId()).stream()
+				ComboboxDTO combobox = StaticData.modelCodebook.getOrDefault(column.getCodebookId(), List.of()).stream()
 						.filter(a -> a.getValue().toString().equals(value.toString())).findFirst().orElse(null);
 
 				if (combobox != null)
@@ -504,7 +504,7 @@ public class ExecuteProcess implements ExecuteQuery<Void> {
 		if (checkQuery.isEmpty())
 			return false;
 
-		return checkQuery.getFirst();
+		return Boolean.TRUE.equals(checkQuery.getFirst());
 
 	}
 

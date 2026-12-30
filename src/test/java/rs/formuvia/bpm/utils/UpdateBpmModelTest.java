@@ -14,7 +14,6 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import rs.formuvia.bpm.dto.BpmItemDTO;
@@ -351,10 +350,9 @@ class UpdateBpmModelTest {
 	}
 
 	/*
-	 * ---------------------------------------------------------------- known faults
+	 * ---------------------------------------------------------------- faults fixed for 1.0
 	 */
 
-	@Disabled("Known fault in UpdateBpmModel: atLeastEnter below 1 is saved, so the step would never wait for anyone")
 	@Test
 	void aStepWaitsForAtLeastOneStep() {
 		BpmItemDTO approve = task("Approve");
@@ -362,8 +360,6 @@ class UpdateBpmModelTest {
 		assertThrows(CommonException.class, () -> save(process(approve)));
 	}
 
-	@Disabled("Known fault in UpdateBpmModel: a step after a task without previousAccept ends in a NullPointerException "
-			+ "(Boolean unboxed in the bpmEndAndNext check) instead of a message")
 	@Test
 	void aStepAfterATaskSaysWhichDecisionItFollows() {
 		BpmItemDTO approve = task("Approve");
@@ -372,8 +368,6 @@ class UpdateBpmModelTest {
 		assertThrows(CommonException.class, () -> save(process(approve)));
 	}
 
-	@Disabled("Known fault in UpdateBpmModel: the children are read back from the database before the arrows that "
-			+ "are no longer in the process are deleted, so a step whose next step was taken away cannot become an end")
 	@Test
 	void aStepWhoseNextStepIsTakenAwayCanEndTheProcess() throws Exception {
 		// as it stands in the database: Approve, and on acceptance Tell

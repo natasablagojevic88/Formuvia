@@ -93,7 +93,8 @@ public class RabbitConnection {
 
 	public static void createAllQueueAndExchange() {
 		for (ModelRabbitDTO modelRabbit : StaticData.rabbitmqModels)
-			createBidding(modelRabbit);
+			if (Boolean.TRUE.equals(modelRabbit.getActive()))
+				createBidding(modelRabbit);
 	}
 
 	public static void createBidding(ModelRabbitDTO modelRabbitDTO) {
@@ -157,7 +158,7 @@ public class RabbitConnection {
 		}
 	}
 
-	private static Boolean checkExistsQueue(Connection connection, String queue) {
+	public static Boolean checkExistsQueue(Connection connection, String queue) {
 		try (Channel channel = connection.createChannel()) {
 			channel.queueDeclarePassive(queue);
 			return true;

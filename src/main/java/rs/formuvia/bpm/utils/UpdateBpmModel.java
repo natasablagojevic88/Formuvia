@@ -104,6 +104,13 @@ public class UpdateBpmModel implements ExecuteQuery<BpmModelDTO> {
 		if (items.stream().filter(a -> a.getIsAcceptEnd()).count() == 0)
 			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "noProcesFinished", null);
 
+		for (BpmItemPreviousDTO previousToDelete : currentPrevious.stream()
+				.filter(a -> !previousItem.stream().map(b -> b.getId()).toList().contains(a.getId())).toList()) {
+			this.databaseService.delete(
+					this.databaseService.findById(previousToDelete.getId(), BpmItemPrevious.class, connection),
+					connection);
+		}
+
 		DatabaseParameter findPrevousParameter = DatabaseParameter
 				.valueOf(DatabaseFilter.valueOf("itemBpmModelId", bpmModel.getId().toString()));
 
@@ -141,13 +148,6 @@ public class UpdateBpmModel implements ExecuteQuery<BpmModelDTO> {
 			this.databaseService.delete(itemToDelete, connection);
 		}
 
-		for (BpmItemPreviousDTO previousToDelete : currentPrevious.stream()
-				.filter(a -> !previousItem.stream().map(b -> b.getId()).toList().contains(a.getId())).toList()) {
-			this.databaseService.delete(
-					this.databaseService.findById(previousToDelete.getId(), BpmItemPrevious.class, connection),
-					connection);
-		}
-
 		CreateBpmModelDTO createBpmModelDTO = new CreateBpmModelDTO(bpmModel.getId());
 		return this.databaseService.executeQuery(createBpmModelDTO, connection);
 	}
@@ -175,6 +175,9 @@ public class UpdateBpmModel implements ExecuteQuery<BpmModelDTO> {
 		item.setBpmModelId(bpmModel.getId());
 		if (item.getAtLeastEnter() == null)
 			item.setAtLeastEnter(1);
+
+		if (item.getAtLeastEnter() < 1)
+			throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "atLeastEnterMinimum", item.getName());
 
 		checkItem(item, connection);
 		modelMapper.map(item, bpmItem);
@@ -247,8 +250,12 @@ public class UpdateBpmModel implements ExecuteQuery<BpmModelDTO> {
 		}
 
 		for (BpmItemDTO child : item.getChildren()) {
+
 			if (!item.getType().equals(BpmExecuteType.TASK))
 				child.setPreviousAccept(true);
+			else if (child.getPreviousAccept() == null)
+				throw new CommonException(HttpURLConnection.HTTP_BAD_REQUEST, "previousAcceptRequired",
+						child.getName());
 			addItem(child, items, connection, bpmModel, bpmItem, previousItem);
 		}
 

@@ -12,7 +12,6 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import jakarta.validation.constraints.NotNull;
@@ -104,8 +103,6 @@ class UpdateBpmGroupTest {
 
 	/* ---------------------------------------------------------------- known faults */
 
-	@Disabled("Known fault in BpmGroupDTO: name has no @NotNull, so a group without a name reaches the database "
-			+ "and fails there instead of with the message of a required field")
 	@Test
 	void aGroupNeedsAName() throws NoSuchFieldException {
 		assertTrue(BpmGroupDTO.class.getDeclaredField("name").isAnnotationPresent(NotNull.class));

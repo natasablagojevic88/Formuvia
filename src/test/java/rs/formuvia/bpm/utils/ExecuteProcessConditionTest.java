@@ -17,7 +17,6 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import rs.formuvia.common.dto.ComboboxDTO;
@@ -168,12 +167,6 @@ class ExecuteProcessConditionTest {
 		assertFalse(condition("select true from invoice where false", item(BigDecimal.ONE)));
 	}
 
-	@Disabled("""
-			ExecuteProcess.checkItemCondition returns the Boolean as it came, and goToNextStep unboxes it with \
-			"if (!checkItemCondition(...))": a condition that gives null (a comparison with an empty field) throws a \
-			NullPointerException, and the start or the decision on the task fails with no message. \
-			Fix: return Boolean.TRUE.equals(checkQuery.getFirst()); then remove @Disabled and change the warning \
-			"null is not an answer" in developers/processes-sql (en + sr).""")
 	@Test
 	void nullSkipsTheStep() {
 		assertEquals(Boolean.FALSE, condition("select :amount > 100000", item(null), (Object) null));
@@ -222,11 +215,6 @@ class ExecuteProcessConditionTest {
 		assertEquals("2026-17", text("#number#", item(BigDecimal.ONE)));
 	}
 
-	@Disabled("""
-			ExecuteProcess.changeObjectData calls StaticData.modelCodebook.get(column.getCodebookId()).stream(): when \
-			the codebook has no list in StaticData (it did not load, or the codebook table was deleted while a column \
-			still points to it) that is a NullPointerException, and the step of the notification ends in ERROR. \
-			Fix: StaticData.modelCodebook.getOrDefault(column.getCodebookId(), List.of()); then remove @Disabled.""")
 	@Test
 	void aCodebookThatIsNotLoadedGivesTheId() {
 		StaticData.modelCodebook.remove(PARTNERS);

@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.UUID;
 
+import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.xssf.usermodel.XSSFCell;
 import org.apache.poi.xssf.usermodel.XSSFRow;
@@ -258,8 +259,9 @@ public class ModelTemplateUpload implements ExecuteQuery<Void> {
 		if (cell == null) {
 			return null;
 		}
-
-		switch (cell.getCellType()) {
+		CellType cellType = cell.getCellType() == CellType.FORMULA ? cell.getCachedFormulaResultType()
+				: cell.getCellType();
+		switch (cellType) {
 		case BLANK:
 			return null;
 		case BOOLEAN:
@@ -267,7 +269,7 @@ public class ModelTemplateUpload implements ExecuteQuery<Void> {
 		case ERROR:
 			return cell.getErrorCellString();
 		case FORMULA:
-			return cell.getCellFormula();
+			return null;
 		case NUMERIC:
 			if (DateUtil.isCellDateFormatted(cell)) {
 				return cell.getLocalDateTimeCellValue();
