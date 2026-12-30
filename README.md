@@ -2,7 +2,7 @@
 
 Formuvia is a platform for building business applications on PostgreSQL, from inside the application itself. You describe what you need on the screen - a menu, a table, the fields of its form - and Formuvia creates the table in the database and gives you the list, the form, the permissions and the history of every record. There is no migration to write and nothing to redeploy.
 
-📖 **[User guide](https://www.formuvia.net/)** (English and Serbian) · 🐳 **[Install with Docker](https://www.formuvia.net/install/docker.html)** · 💻 **[Web client](https://github.com/natasablagojevic88/FormuviaFront)**
+📖 **[User guide](https://www.formuvia.net/)** (English and Serbian) · 🐳 **[Install](https://www.formuvia.net/install/)** (Docker, Tomcat, Kubernetes) · 💻 **[Web client](https://github.com/natasablagojevic88/FormuviaFront)**
 
 ![The list of invoices, a table made in Formuvia: filters under the columns, totals, Excel export and import](https://raw.githubusercontent.com/natasablagojevic88/FormuviaFront/main/docs/public/screenshots/en/table.png)
 
@@ -100,7 +100,13 @@ The application is then at `http://localhost:8080/` (the API at `/api/...`). The
 given as environment variables named like the keys of `application.properties`, so the image is the same for
 every installation. Every setting, the volumes, backups, updating and Portainer are described step by step in the
 guide, under [Installation → Docker](https://www.formuvia.net/install/docker.html), and in short in
-[`docker/README.md`](docker/README.md). The steps below are for building and deploying the WAR yourself.
+[`docker/README.md`](docker/README.md).
+
+To install without Docker, download `Formuvia.war` (the API and the web client together) from the
+[releases](https://github.com/natasablagojevic88/Formuvia/releases/latest) and follow
+[Installation → Tomcat](https://www.formuvia.net/install/tomcat.html); for a cluster there is
+[Installation → Kubernetes](https://www.formuvia.net/install/kubernetes.html). The steps below are for building and
+deploying the WAR yourself.
 
 ## Installation
 
